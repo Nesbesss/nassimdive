@@ -49,6 +49,15 @@ Both hit **30/30** with **100% accuracy**:
 
 In standalone runs on this same PC, SlopDive also cleared a 24-check multi-section Checkout (`24/24` in **25–36 s**).
 
+## Models & subscriptions (BYOK)
+
+SlopDive runs **100% locally** as a Windows MCP server — no SlopDive account, cloud relay, or extra subscription. Use **your own API key (BYOK)** or **any AI subscription you already have** (Claude Pro/Max, ChatGPT Plus/Pro, Cursor, Gemini, Antigravity, T3 Code, etc.).
+
+- **Best overall (speed + reliability):** **Claude Sonnet** or **GPT / Codex** models on **Low reasoning effort**.
+- **Heavy visual / non-UIA apps** (creative suites, canvases, games): **Claude Opus** or **Gemini Pro**.
+- **Speed tip:** Keep reasoning effort on **Low** for everyday desktop control. SlopDive verifies actions locally, so extra thinking mostly adds wait time.
+- **Budget & local models:** Works with any MCP tool-calling model (including DeepSeek and local models), though frontier models make fewer missteps on long multi-step workflows.
+
 ## 1-command install
 
 Use **Windows 10 or 11 (x64)** and **Node.js 22 or newer (x64)**. Open PowerShell and run:
