@@ -1,0 +1,29 @@
+# Built locally
+*.exe
+*.dll
+*.pdb
+*.obj
+*.tgz
+node_modules/
+packages/
+coverage/
+*.log
+*.bak
+*.tmp
+
+# Machine and release state
+.telemetry_*
+.installation_recorded
+.release_installed
+version_check.json
+OPTIMIZATION_PLAN.md
+.env
+.env.*
+*.key
+*.pem
+*.pfx
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

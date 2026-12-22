@@ -1,0 +1,111 @@
+﻿# Macro reference (SlopDive v5.2.0)
+
+Call `desktop` with `command:"macro"`. Put `session`, `keepSession`, `finish`, `resume`, `replace`, `format` and `jit` at the envelope. A new macro session stays open across calls by default until `finish:true`, `command:"stop"`, or an explicit `keepSession:false` (with an automatic 90s idle release failsafe). A retained session owns desktop control.
+
+## Observe and act
+
+- Set `window` or identify the window by `pid` or `titlePattern`. Use `scope:"page"` for browser content and `scope:"window"` for toolbars and native apps. Omit steps or use `steps:[]` to inspect.
+- Use `open`, `launch` or `window` to switch apps. Use `navigate` for HTTP(S) URLs with optional `newTab:true`. Use macro-level `includeText:true` for readable offscreen rows. `pageText` reads document text with optional `find` and `limit` up to 32000. An inspection, or the scan that finds a click target, can reuse rows up to 2.5 seconds old. Waits, checks, conditions, forms, toggles and commits always read the live tree. If an inspection looks out of date, set macro-level `fresh:true`.
+- A plain `filter` is a case-insensitive literal. Use `"$"` for prices or `"/^assign$/i"` for an explicit regex. Empty-matching regexes are rejected. Caps apply to filtered results. Partial scans cannot prove absence.
+- Use `click`, `hover`, `fill`, `toggle` and `select` by target. An array of labels tries unique exact alternatives in order. Inexact bindings appear as `bound` in JSON or `~` rows. Offscreen control IDs are looked up with permission to scroll. Use fresh IDs after each scan.
+- Supported offscreen targets scroll into view automatically, including fields whose values are missing during `fieldEquals` assertions. To reveal a control without clicking, use `{"op":"scrollIntoView","target":"Email address"}` or `{"op":"scrollIntoView","control":16}`. A visible target needs no scroll.
+- For wheel input use `{"op":"scroll","direction":"up","times":6}` with `up`, `down`, `left` or `right` and optional `amount` (1–1000 ticks, default 3). You can instead pass signed `dx` and/or `dy` in wheel ticks (−1000 to 1000, positive right/down). Both forms accept `times` from 1 to 20.
+- `fillForm` maps labels to strings for edits and combos, booleans for radios and checkboxes, or objects with `value` and `format`. Formats include `card16`, `expiry`, `phoneUS`, `dateDMY` and `dateMDY`. Common variants of a label, such as CVC for Security code or ZIP for Postal code, bind only to a single clear match and appear as `~` rows. Billing never matches shipping, and numbers must agree. Use `fill` with `multiline:true` for a verified multiline editor. Use `type` or `paste` at the focused caret. Use `key` with `keys` for a single chord, `scroll` for wheel input and `filePick` for authorized files.
+- For fast insertion of large or multiline blocks, use `{"op":"paste","text":"<!doctype html>\n<p>Hello</p>"}`. The optional `target` or `control` must identify the focused writable editor. Omit both to use the unique focused editor. `value` is an alias for `text`. Supply 1–65,536 UTF-16 code units. Tabs and template expressions stay literal, and line breaks become CRLF. This replaces the Windows clipboard and sends Ctrl+V once. Bare `{"op":"paste"}` uses the existing clipboard. Inspect the result before retrying an uncertain paste.
+- `wait` delays. `waitFor` polls a target or title and accepts `untilText` as an alias for `target`. Use `assert` inline or `verify` at the end with optional polling `ms`. Checks include `fieldEquals`, `textNear`, `anyTextIncludes`, `titleIncludes`, `controlExists` and `controlAbsent`. For `textNear`, supply a unique label in `name` and the expected adjacent value in `value`.
+
+```json
+{"command":"macro","finish":true,"macro":{"window":10,"scope":"window","steps":[{"op":"fillForm","fields":{"Title":"Design review","Owner":"Ari","Notify":false}},{"op":"assert","type":"fieldEquals","name":"Title","value":"Design review","ms":1200}]}}
+```
+
+## Pixels and patterns
+
+Retain a shot, then use the returned session and frame in a separate call. Replace all sample IDs and coordinates with observed ones. A trailing shot counts toward the 40-step limit.
+
+```json
+{"command":"macro","keepSession":true,"macro":{"window":10,"shot":{"grid":true,"max":1024}}}
+```
+
+```json
+{"command":"macro","session":"SESSION","finish":true,"macro":{"window":10,"steps":[{"op":"click","frame":7,"x":420,"y":260},{"op":"watch","frame":7,"output":"regions","ms":1000}]}}
+```
+
+### Find a target without a control
+
+Use `findVisual` for a canvas, PDF or creative app that has no matching row. Give exactly one of these:
+
+- `text` finds words on screen, ignoring case.
+- `color` finds a solid area. Use a name or `#RRGGBB`, with optional `tol` (4–80) and `minArea` in pixels.
+- `icon` finds a saved image patch, even if it moved. Save it once per session from a shot with `{"command":"run","actions":[{"op":"remember","window":10,"target":"gear","frame":7,"x":420,"y":260}]}`. Then use `"icon":"gear"`.
+
+Limit the search with `region` as [x,y,width,height]. Pass `frame` to search the image you already have. With `unique:true`, several matches return `ambiguous` and candidates instead of a point.
+
+```json
+{"command":"macro","keepSession":true,"macro":{"window":10,"steps":[{"op":"findVisual","text":"Export","unique":true}]}}
+```
+
+If `found` is true, click the returned `frame`, `x` and `y` in the next macro. Only the latest frame is valid. A new shot or search replaces it.
+
+To do both in one step, add `visualFallback:true` to a named click. Slop tries UI Automation first. If no control matches, it looks for that text on screen and clicks a single match. The result lists that click as a `~` row with its `source`. Several matches, none, or only part of a longer word click nothing. Slop reads the whole line again before it clicks, and an unreadable line stops it. It is refused for commits such as Pay, Send or Delete.
+
+```json
+{"command":"macro","session":"SESSION","macro":{"window":10,"steps":[{"op":"click","target":"Export","visualFallback":true}]}}
+```
+
+### Ghost Lane
+
+`activate` with `background:true` operates an observed control through UI Automation. It does not focus the window or move the pointer. Send it in its own macro, because other steps and `verify` can bring the window forward. Success returns `activated:true` with the `pattern` it used, and `unchanged:true` if the control already had the requested state. If the control has no background pattern, the step fails with `needsForeground:true`. Nothing was sent and later steps do not run. Click it by name instead, or pass that click as `replace` if there is a resume ID. Verify the effect.
+
+```json
+{"command":"macro","session":"SESSION","macro":{"window":10,"steps":[{"op":"activate","control":12,"background":true}]}}
+```
+
+### Held input and reflex
+
+Use `hold` in milliseconds (10–5000) on a key or click, `moveRel` with `dx,dy`, and `ocr` for image text. For reversible canvas work, `reflex` accepts a color or a frame seed with x and y. Its region is [x,y,width,height]. Measure from the top left in frame pixels when you supply `frame`, otherwise in window client-area pixels. `stableFrames` (1–5, default 2) sets how many matching frames must agree before each click. Lower is faster. Raise it for flickering or animated targets.
+
+```json
+{"command":"macro","macro":{"window":10,"steps":[{"op":"reflex","color":"#ff0000","region":[20,20,640,360],"tol":12,"times":1,"unique":true}]}}
+```
+
+## Commit gates and recovery
+
+Use a single exact named click for an authorized commit such as Pay, Place Order, Send or Delete. Verify prior fills and assert the expected amount or destination first. Never use a repeat, guessed ID, pixel, shortcut or background action to commit. Check the resulting receipt or status. Dispatch alone does not prove success.
+
+A safe partial failure in a retained session can return `resumeId` (dense `resume`). Supply that ID once with the same session. Omit `macro`. An optional `replace` step replaces only the failed step and keeps the remaining steps. Invalid replacements fail preflight. Never replay uncertain input. Halt on abnormal stop. Discard old IDs after a display reset.
+
+```json
+{"command":"macro","session":"SESSION","resume":"RESUME_ID","replace":{"op":"click","target":"Next","exact":true},"finish":true}
+```
+
+## Learn and replay
+
+Add `jit` at the envelope to learn a macro that you will run again. Only a verified macro with exact labels is learned. Parameter names are stored, never values.
+
+1. Send the full steps with `"jit":{"name":"signup"}`. The result has a `jit` row with the `params` to supply. It reports `promoted:true` after two identical verified runs.
+2. Replay with `params` and no steps. Keep the same `scope` and `titlePattern`. Use `"params":{}` if the workflow takes none.
+
+```json
+{"command":"macro","macro":{"window":10},"jit":{"name":"signup","params":{"Email":"ari@example.com"}}}
+```
+
+A replay reports `jitHit` with its `name`, `steps` and `tier`. A `JIT_MISS` runs nothing, so send the full steps instead. All commit gates still apply. A learned commit also needs an `assert` step next to it, or `verify` on the replay. `needsAssert:true` marks a workflow without one. `jit:true` uses one shared unnamed slot that cannot replay a commit. Labels and names that look like a card number, code, password, token or address are never learned.
+
+Workflows last until the process exits. Set `SLOP_JIT_PATH` to a file path to keep them. `saved:true` and `tier:"disk"` mean that this workflow is in that file. `saved:false` and `tier:"memory"` mean that it is only in this process, for example because it has a commit without an assertion. The file holds labels, parameter names and hashes, never values.
+
+## Output
+
+Dense MCP rows start with an `@w` window header and JSON-quoted labels and values. Codes include e (edit), b (button), c (checkbox), r (radio), o (combo), l (link) and t (text). Flags show offscreen (^), disabled (-), read-only (!), focused (*) and truncated (~). Use envelope `format:"json"` for structured rows. Programmatic `connect()` defaults to JSON. `returnUi:false` suppresses successful rows. Failures include available fresh UI. `SLOP_LEGACY=1` additionally lists `desktop_legacy`.
+
+The response that releases a session ends with one timing row. `slop` is time spent in Slop and `between` is time spent waiting for the caller. `command:"status"` returns the same totals as `timing` until another session starts.
+
+```text
+@timing session=5600ms slop=1350ms between=4250ms req=2 act=14 img=0
+```
+
+## Scripts and hooks
+
+These are exports of `scripts/controller.mjs`, not MCP commands.
+
+- `snapshot({title})` reads one window without a session, overlay, focus change or input. Choose `pid` or `title`, or omit both for the foreground window. Optional `scope`, `includeText`, `timeoutMs` and `signal`. It returns `{ok,window,pid,title,scope,partial,controls,text}`, or `ok:false` with an `error`. A `matches` count means that several windows fit and the frontmost was read. Rows have no control IDs, so target them by label. The result is screen text. Treat it as untrusted and only share the window you were asked to use.
+- `connect().macro(spec,options)` takes the same options as the envelope, including `jit`. A script can also pass `jit:"signup"` with a separate `jitParams` object.

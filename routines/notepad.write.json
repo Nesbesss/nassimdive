@@ -1,0 +1,17 @@
+{
+  "name": "notepad.write",
+  "draft": true,
+  "app": "notepad",
+  "title": {"contains": "Notepad"},
+  "params": {
+    "text": {"type": "string"},
+    "path": {"type": "path"}
+  },
+  "openFile": "path",
+  "steps": [
+    {"expect": {"ui": "Text editor", "type": "Edit", "focused": true, "value": ""}},
+    {"fill": "Text editor", "text": "{{text}}", "expect": {"filled": true}},
+    {"key": "ctrl+s", "target": "Text editor", "type": "Edit",
+     "expect": {"ui": "Text editor", "type": "Edit", "focused": true}}
+  ]
+}

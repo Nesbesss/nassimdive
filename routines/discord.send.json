@@ -1,0 +1,28 @@
+{
+  "name": "discord.send",
+  "draft": true,
+  "app": "Discord",
+  "title": {"contains": "Discord"},
+  "params": {
+    "chat": {"type": "string"},
+    "server": {"type": "string", "optional": true},
+    "username": {"type": "string", "optional": true},
+    "text": {"type": "string"},
+    "file": {"type": "path", "optional": true}
+  },
+  "destination": {"after": 4, "titleParam": "chat"},
+  "receipt": {"text": "{{text}}"},
+  "steps": [
+    {"key": "ctrl+k", "expect": {"ui": "Quick Switcher", "type": "ComboBox", "focused": true}},
+    {"fill": "Quick Switcher", "type": "ComboBox", "text": "{{chat}}",
+     "expect": {"ui": "{{result}}", "type": "ListItem", "selected": true}},
+    {"key": "enter", "target": {"ui": "{{result}}"}, "type": "ListItem",
+     "expect": {"ui": "Message {{chat}}", "type": "Edit"}},
+    {"click": "Message {{chat}}", "type": "Edit",
+     "expect": {"ui": "Message {{chat}}", "type": "Edit", "focused": true, "value": ""}},
+    {"files": "{{file}}"},
+    {"paste": true, "target": {"ui": "Message {{chat}}"}, "expect": {"ui": "Remove Attachment", "type": "Button"}},
+    {"fill": "Message {{chat}}", "text": "{{text}}", "enter": true,
+     "expect": {"ui": "Message {{chat}}", "type": "Edit", "focused": true, "value": ""}}
+  ]
+}

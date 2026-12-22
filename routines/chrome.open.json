@@ -1,0 +1,12 @@
+{
+  "name": "chrome.open",
+  "draft": true,
+  "app": "chrome",
+  "title": {"contains": "Google Chrome"},
+  "params": {"url": {"type": "string", "format": "url"}},
+  "steps": [
+    {"key": "ctrl+l", "expect": {"ui": "Address and search bar", "type": "Edit", "focused": true}},
+    {"fill": "Address and search bar", "text": "{{url}}", "replace": true, "enter": true,
+     "expect": {"ui": "Address and search bar", "type": "Edit", "focused": false}}
+  ]
+}
