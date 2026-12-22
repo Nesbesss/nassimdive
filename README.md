@@ -14,7 +14,35 @@ Nassimdive lets Claude Code, Codex, Cursor, T3 Code and other MCP assistants use
 
 ## How fast
 
-Measured on one Mac (M1 Pro, macOS 27.0, Google Chrome) against [cua-driver](https://github.com/trycua/cua), on the test pages in [`tests/bench`](tests/bench). The times are for the tools alone, without an AI model. Nassimdive's are medians of 5 runs, all without a miss.
+Measured on one Mac (M1 Pro, macOS 27.0) on the test pages in [`tests/bench`](tests/bench). All times are medians, and the samples are small.
+
+### Against Freefall
+
+[Freefall](https://github.com/walidboulanouar/freefall) v0.3.0, in Chrome for Testing. It has two modes: Drive uses the real mouse, and Background, its default, leaves your mouse alone.
+
+**With an AI model in charge.** Claude Sonnet 5.6, low effort, got the same plain-language request for a 20-action job through each tool:
+
+| | Nassimdive | Freefall, Drive | Freefall, Background |
+| --- | --- | --- | --- |
+| Finished correctly | 3 of 3 runs | 3 of 3 runs | 0 of 1 run |
+| Whole job, from request to answer | **6.3 s** | 92.8 s | stopped at 120 s |
+| Form and approvals only | **4.1 s** | 35.9 s (2 runs) | 118 s |
+| Tool calls | 1 to 2 | 61 to 108 | 89 |
+| Model cost per run | about $0.02 | $0.41 to $1.10 | $0.56 |
+
+**The tools alone, without an AI model.** Freefall was given the exact positions for free, which an AI would have to find in a screenshot:
+
+| Job | Nassimdive | Freefall, Drive | Freefall, Background |
+| --- | --- | --- | --- |
+| Fill and save a form, 15 actions | 1.26 s | **0.11 s** | 3.10 s |
+| Hit 4 moving targets | 0.66 s, no misses | **0.49 s**, 3 misses | no hits |
+| Hit 30 targets | **1.61 s**, no misses | 2.96 s, 25 misses | no hits |
+
+Freefall is quicker at raw input because it does not check each field. Nassimdive is quicker with an AI because it reads controls by name, so the AI needs far fewer turns. Nassimdive ran with its skill, and Freefall does not ship one. Freefall's voice control and built-in AI were not tested, and the script that drives Freefall is not in this repo.
+
+### Against cua-driver
+
+[cua-driver](https://github.com/trycua/cua), in regular Google Chrome, with an earlier and slower build of Nassimdive. Do not compare these times with the ones above. For the tools alone, Nassimdive's are medians of 5 runs, all without a miss.
 
 | Job | Nassimdive | cua-driver, browser tools | cua-driver, batched desktop tools |
 | --- | --- | --- | --- |
@@ -32,7 +60,9 @@ With an AI model in charge (Claude Sonnet 5.6, low effort, the same plain-langua
 
 Both cua-driver runs did the form and the approvals, and got stuck on the moving target. These are small samples, and cua-driver ran without a skill of its own.
 
-**What you give up:** Nassimdive uses your real pointer and brings the app to the front, so you can't use the computer while it works. cua-driver works in the background by default. If you need that, use cua-driver.
+### What you give up
+
+Nassimdive uses your real pointer and brings the app to the front, so you can't use the computer while it works. cua-driver and Freefall work in the background by default. If you need that, use one of them.
 
 ## Install
 
