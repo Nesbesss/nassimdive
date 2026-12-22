@@ -53,10 +53,10 @@ In standalone runs on this same PC, SlopDive also cleared a 24-check multi-secti
 
 SlopDive runs **100% locally** as a Windows MCP server — no SlopDive account, cloud relay, or extra subscription. Use **your own API key (BYOK)** or **any AI subscription you already have** (Claude Pro/Max, ChatGPT Plus/Pro, Cursor, Gemini, Antigravity, T3 Code, etc.).
 
-- **Best overall (speed + reliability):** **Claude Sonnet** or **GPT / Codex** models on **Low reasoning effort**.
-- **Heavy visual / non-UIA apps** (creative suites, canvases, games): **Claude Opus** or **Gemini Pro**.
-- **Speed tip:** Keep reasoning effort on **Low** for everyday desktop control. SlopDive verifies actions locally, so extra thinking mostly adds wait time.
-- **Budget & local models:** Works with any MCP tool-calling model (including DeepSeek and local models), though frontier models make fewer missteps on long multi-step workflows.
+- **Best overall (speed + reliability):** **Claude Sonnet 5.6 / 5.5 (Low)** and **GPT-6.3 Astra (Low)** / **GPT-6.2 Sol (Low)** — fastest turn times, clean action batching, and rock-solid UIA accuracy.
+- **Heavy visual / non-UIA apps** (creative suites, canvases, games): **Claude Opus 5.6**, **Gemini Neon**, or **Gemini Helium (High)** — strongest pixel grounding when screenshots are needed.
+- **Speed tip:** Keep reasoning effort on **Low** for everyday UI tasks. SlopDive verifies actions locally, so extra thinking mostly adds wait time.
+- **Budget & local models:** Works with **DeepSeek V4.1 Flash** and local tool-calling models too (tested down to 9B local VLMs), though frontier models make fewer missteps on long multi-step workflows.
 
 ## 1-command install
 
