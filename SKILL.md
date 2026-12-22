@@ -21,7 +21,7 @@ One tool, `desktop`. You send a **macro**: a list of steps that runs on the real
 
 ## The loop
 
-**1. Look.** Omit `steps`. You get every control by name, without a screenshot.
+**1. Look, but only if you need to.** If the request already names the fields and buttons, skip to step 2 and use `titlePattern` or the window number you were given. Case does not matter, and `fillForm` refuses a wrong label before it types anything. Otherwise omit `steps`. You get every control by name, without a screenshot.
 
 ```json
 {"command":"macro","macro":{"titlePattern":"Dispatch"}}
@@ -33,19 +33,20 @@ If the app may not be open yet, open it in the same call:
 {"command":"macro","macro":{"scope":"page","steps":[{"op":"open","app":"chrome"},{"op":"navigate","url":"https://example.com","newTab":true}]}}
 ```
 
-**2. Act, all at once.** Reuse `session` and the `window` number from the reply. Put everything you already know into one call and end with proof that it worked.
+**2. Act, all at once.** Reuse `session` and the `window` number if you looked first. Put the **whole job** into one call and add `"finishOnSuccess":true`. A step or `assert` that fails stops the macro right there, so it is safe to save, check and carry on in the same call.
 
 ```json
-{"command":"macro","session":"SESSION","macro":{"window":10,"steps":[
+{"command":"macro","session":"SESSION","finishOnSuccess":true,"macro":{"window":10,"steps":[
   {"op":"fillForm","fields":{"Customer name":"Ari Stone","City":"Amsterdam","Priority":"Urgent","Insured":true}},
   {"op":"click","target":"Save job"},
-  {"op":"assert","type":"anyTextIncludes","value":"Job saved","ms":3000}
+  {"op":"assert","type":"anyTextIncludes","value":"Job saved","ms":3000},
+  {"op":"click","target":"Approve T-204"}
 ]}}
 ```
 
 `fillForm` handles text fields, dropdowns, checkboxes and radio buttons together. Use the labels exactly as the look returned them.
 
-**3. Let go.** Add `"finish":true` to your last macro, or stop. Until then the user does not have their computer back.
+**3. Let go.** With `"finishOnSuccess":true` a call that works gives the computer back by itself. Its reply shows the page as it is now, so that is your proof: do not look again, reply to the user. A call that fails keeps the session, so you can recover. Only stop by hand if you end the job another way.
 
 ```json
 {"command":"stop","session":"SESSION"}
@@ -105,9 +106,9 @@ Canvases, maps, games and drawings give no rows. Try these in order:
    ```json
    {"command":"macro","session":"SESSION","macro":{"window":10,"steps":[{"op":"click","frame":2,"x":420,"y":260}]}}
    ```
-3. **For a moving target, use `reflex`.** It finds the colour and clicks it on this computer, about 50 ms per hit. Never chase a moving target with shots. If you give `region` as `[x,y,width,height]`, measure it on the latest shot.
+3. **For a moving target, use `reflex`.** It finds the colour and clicks it on this computer, about 50 ms per hit. It can follow other steps in the same call. Never chase a moving target with shots. If you give `region` as `[x,y,width,height]`, measure it on the latest shot.
    ```json
-   {"command":"macro","session":"SESSION","macro":{"window":10,"steps":[{"op":"click","target":"Start map"},{"op":"reflex","color":"#ff2d55","times":4}]}}
+   {"command":"macro","session":"SESSION","finishOnSuccess":true,"macro":{"window":10,"steps":[{"op":"click","target":"Start map"},{"op":"reflex","color":"#ff2d55","times":4}]}}
    ```
 
 ## When something goes wrong
@@ -135,9 +136,9 @@ Canvases, maps, games and drawings give no rows. Try these in order:
 
 ## Be fast
 
-- Aim for 2 to 4 calls per task. If two calls in a row need no decision from you in between, they should have been one.
+- Aim for 1 or 2 calls per task. If two calls in a row need no decision from you in between, they should have been one.
 - Skip the screenshot when a look returns the names you need.
-- If you already know the labels, skip the look too. A wrong label is refused before anything is typed.
+- A separate `stop` costs a whole turn. Use `"finishOnSuccess":true` on the call that completes the job.
 - Repeating a job? Add `"jit":{"name":"signup"}` to learn it, then replay it with new values.
 
 More: [macro reference](references/macro.md) for every field, recovery and `jit`; [actions](references/actions.md) for low-level input.

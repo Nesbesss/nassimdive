@@ -12,7 +12,7 @@ struct Win {
 enum Apps {
     private static var elements: [pid_t: AXUIElement] = [:]
     private static var enabledByUs: [pid_t] = []
-    private static let chromium: Set<String> = ["com.google.Chrome", "com.google.Chrome.canary", "com.google.Chrome.beta", "org.chromium.Chromium",
+    private static let chromium: Set<String> = ["com.google.Chrome", "com.google.Chrome.canary", "com.google.Chrome.beta", "com.google.Chrome.dev", "com.google.chrome.for.testing", "org.chromium.Chromium",
         "com.microsoft.edgemac", "com.brave.Browser", "com.vivaldi.Vivaldi", "com.operasoftware.Opera", "company.thebrowser.Browser", "company.thebrowser.dia"]
     private(set) static var browsers: Set<pid_t> = []
     static var fresh: [pid_t: Double] = [:]

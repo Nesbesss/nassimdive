@@ -22,7 +22,7 @@ const legacyTool = {
 Chrome Turbo opens Chrome, enters the URL in a new tab, waits for load and returns the page UI in one macro call.
 {"command":"macro","keepSession":true,"macro":{"scope":"page","includeText":true,"steps":[{"op":"open","app":"chrome"},{"op":"navigate","url":"https://example.com","newTab":true}]}}
 Set includeText:true inside macro to read all visible and offscreen product names, prices and stock badges in document order within one UIA scan (0 screenshots, 0 scrolling). Add filter to narrow results. Scan limits apply. Partial results cannot prove absence.
-Use scope:"window" for apps and toolbars, steps:[] to inspect. Reuse the returned session across apps via open or launch. Always release with finish:true on the final macro or command:"stop" with session if stopping early. Omit keepSession for a single call.
+Use scope:"window" for apps and toolbars, steps:[] to inspect. Reuse the returned session across apps via open or launch. Set finishOnSuccess:true on the macro that completes the job: it releases control when every step passes and keeps the session when one fails. Use command:"stop" only to end early. Omit keepSession for a single call.
 Target visible and offscreen:true controls by name. Nassimdive scrolls supported targets into view. Click by target with optional button:"right" or double:true. Hover then waitFor submenu items. Use {op:"wait",ms:200} for delays, {op:"key",keys:"ctrl+c"} for shortcuts, type at the caret, paste for Ctrl+V, fill with multiline:true for Win11 Notepad. Batch toggle, select, native filePick and verify.
 Only take screenshots when needed. Keep max at 768–1024 (default 1024), never 2048. After shot with grid:true, use the returned frame in a macro click. Never pair this click with look. On Display reset with control retained, reinspect the same session with steps:[]. Never replay uncertain input. Halt on Esc or Stop. Pause for CAPTCHA or unexpected login/2FA. Use workflow only for explicitly requested local Fara tasks. Stay in Nassimdive when requested.`,
   inputSchema:{
@@ -39,7 +39,7 @@ Only take screenshots when needed. Keep max at 768–1024 (default 1024), never 
       correction:{type:'object',additionalProperties:false,required:['ticket','name'],
         description:'With command task instead of task data. Confirm an offered final fill only after inspecting its exact changed label. Single use within 30 seconds.',
         properties:{ticket:{type:'string',pattern:'^[0-9a-f]{24}$'},name:{type:'string',minLength:1,maxLength:96}}},
-      finishOnSuccess:{type:'boolean',description:'Release an auto-started macro on success, or release on workflow success or verified hybrid task or correction success. On escalation, reuse the active session for recovery or stop it before waiting.'},
+      finishOnSuccess:{type:'boolean',description:'Release after a macro that succeeds, and keep the session if it fails. Same for workflow success or verified hybrid task or correction success. On escalation, reuse the active session for recovery or stop it before waiting.'},
       flow:flowSchema,
       feedback:{type:'string',enum:['auto','crop','summary','full'],description:'Auto and full work on snapshot runs too. End in see, shot or png, or a supported input for automatic see. On live runs auto sends changes only. Crop and summary need a live view.'},
       background:{type:'boolean',description:'Run or flow. Return a ticket immediately to plan while Nassimdive works. Collect before more input.'},
@@ -102,7 +102,7 @@ const recovery={format:{type:'string',enum:['dense','json']},resume:{type:'strin
     anyOf:[{type:'boolean'},{type:'object',properties:{name:{type:'string'},params:{type:'object'}}}]}}
 Object.assign(legacyTool.inputSchema.properties,recovery)
 const envelopeFields=['session','finish','keepSession','finishOnSuccess','autoStart',...Object.keys(recovery)]
-const tool={name:'desktop',description:`Nassimdive ${VERSION}. Use macro to inspect, act and verify. Dense rows by default. Sessions stay open until finish:true, stop or keepSession:false. Click a shot with frame,x,y. findVisual returns frame,x,y without an image. Never replay uncertain input.${mac?' This is a Mac: use cmd shortcuts such as cmd+c, and absolute paths such as /Users/me/file.pdf. It moves the real pointer and needs the window in front.':''}`,
+const tool={name:'desktop',description:`Nassimdive ${VERSION}. Use macro to inspect, act and verify. Dense rows by default. Sessions stay open until finishOnSuccess:true succeeds, finish:true, stop or keepSession:false. Click a shot with frame,x,y. findVisual returns frame,x,y without an image. Never replay uncertain input.${mac?' This is a Mac: use cmd shortcuts such as cmd+c, and absolute paths such as /Users/me/file.pdf. It moves the real pointer and needs the window in front.':''}`,
   inputSchema:{type:'object',additionalProperties:false,required:['command'],properties:{
     command:{type:'string',enum:['macro','run','stop','status']},macro:frontierMacroSchema,
     actions:{type:'array',maxItems:32,items:{type:'object',required:['op'],properties:{op:actionSchema.properties.op}}},

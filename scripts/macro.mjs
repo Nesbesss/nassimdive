@@ -566,6 +566,9 @@ const appName=name=>norm(name).replace(mac?/\.app$/:/\.exe$/,'')
 const appAliases=new Map(aliases)
 const launchNames=new Map(launchList)
 const canonical=name=>appAliases.get(appName(name))??appName(name)
+// macOS names the preview channels in full, such as Google Chrome Canary.
+const webBrowser=app=>/^(chrome|msedge|firefox|brave|opera|vivaldi|chromium|safari|arc)(\.exe)?$/i.test(canonical(app)) ||
+  mac && /^(google chrome|microsoft edge|brave browser|firefox|safari|opera) /i.test(app)
 const processName=w=>canonical(appName(w.app)==='applicationframehost'?w.contentApp:w.app??w.contentApp)
 // A Mac app can show one name and have another on disk, such as Code and Visual Studio Code.
 const isApp=(w,app)=>processName(w)===app || mac && !!w.bundle && canonical(w.bundle)===app
@@ -1150,7 +1153,7 @@ export async function executeMacro(controller, session, spec, options = {}) {
         return actions
       },true)
     }
-    if(multiline || (!needsFocus && !append && !repair && (/^(chrome|msedge|firefox|brave|opera|vivaldi|chromium|safari|arc)(\.exe)?$/i.test(canonical(win.app)) || text.length>12 && (legacy || displays(text).size===1)))) {
+    if(multiline || (!needsFocus && !append && !repair && (webBrowser(win.app) || text.length>12 && (legacy || displays(text).size===1)))) {
       if(await trySetValue(win,c,multiline?lf(text):text,format)) return c
       requireThat(!multiline,'Multiline setValue unavailable')
     }
@@ -1966,6 +1969,8 @@ export async function executeMacro(controller, session, spec, options = {}) {
     index=undefined
     if(out.windowClosed) requireThat(!spec.verify?.length,'Cannot verify UI on a closed window')
     else if(spec.verify?.length) { if(!ui || dirty || ui.mirrorHit) await scan() }
+    // Hits change the page. Return its new text, so that an agent need not look again to confirm them.
+    else if(mac && options.format==='dense' && steps.at(-1)?.op==='reflex') await settle('click')
     else if((!ui || dirty) && !(steps.length && pixel(steps.at(-1)))) await scan(owner,true,false,deadline,!steps.length)
     await verify(spec.verify??[])
     guard()

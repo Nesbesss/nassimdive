@@ -38,6 +38,11 @@ enum AX {
         guard AXValueGetValue(pos as! AXValue, .cgPoint, &p), AXValueGetValue(size as! AXValue, .cgSize, &s) else { return nil }
         return CGRect(origin: p, size: s)
     }
+    static func range(_ e: AXUIElement, _ attr: String) -> CFRange? {
+        guard let v = get(e, attr), CFGetTypeID(v) == AXValueGetTypeID() else { return nil }
+        var r = CFRange()
+        return AXValueGetValue(v as! AXValue, .cfRange, &r) ? r : nil
+    }
     static func frame(_ e: AXUIElement) -> CGRect? {
         let v = many(e, [kAXPositionAttribute, kAXSizeAttribute] as CFArray, 2)
         return v.map { frame($0[0], $0[1]) } ?? nil

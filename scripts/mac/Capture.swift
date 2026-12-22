@@ -158,12 +158,35 @@ enum Capture {
         return c
     }
 
+    private static let contentLock = NSLock()
     private static var content: (SCShareableContent, Double)?
     private static func shareable(_ maxAge: Double) throws -> SCShareableContent {
-        if let c = content, nowMs() - c.1 < maxAge { return c.0 }
+        contentLock.lock(); let kept = content; contentLock.unlock()
+        if let c = kept, nowMs() - c.1 < maxAge { return c.0 }
         let c = try wait { try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: false) }
-        content = (c, nowMs())
+        contentLock.lock(); content = (c, nowMs()); contentLock.unlock()
         return c
+    }
+
+    /// A capture of one window that started before it was needed.
+    private static let warmQueue = DispatchQueue(label: "nassimdive.warm", qos: .userInitiated)
+    private static var warmed: (stream: Stream, window: Int, width: Int, height: Int)?
+    static func warm(_ w: Win) {
+        guard let r = try? Apps.bounds(w) else { return }
+        let id = w.id, pw = Int(r.width), ph = Int(r.height)
+        warmQueue.async {
+            warmed?.stream.stop(); warmed = nil
+            if let sc = try? scWindow(id), let s = try? Stream(sc, width: pw, height: ph) { warmed = (s, id, pw, ph) }
+        }
+    }
+    /// The early capture if it still fits the window, or a new one.
+    private static func liveStream(_ id: Int, _ pw: Int, _ ph: Int) throws -> Stream {
+        let early = warmQueue.sync { () -> (stream: Stream, window: Int, width: Int, height: Int)? in defer { warmed = nil }; return warmed }
+        if let early {
+            if early.window == id, early.width == pw, early.height == ph, !early.stream.failed { return early.stream }
+            early.stream.stop()
+        }
+        return try Stream(scWindow(id), width: pw, height: ph)
     }
     static func scWindow(_ id: Int) throws -> SCWindow {
         for age in [30000.0, 0] { if let w = try shareable(age).windows.first(where: { Int($0.windowID) == id }) { return w } }
@@ -525,7 +548,7 @@ enum Capture {
         var hits: [Map] = [], why = "deadline", clicked: Blob?, candidate: Blob?, stable = 0, gone = -1.0, lastHit = 0.0, nextRead = 0.0
         func report() -> Map { ["hits": hits, "count": hits.count, "reason": why, "elapsedMs": Int(nowMs() - start)] }
         defer { response["reflex"] = report() }
-        let stream = try Stream(scWindow(w.id), width: pw, height: ph), px = Pixels(pw, ph)
+        let stream = try liveStream(w.id, pw, ph), px = Pixels(pw, ph)
         defer { stream.stop() }
         var seen = 0, blob: Blob?
         while nowMs() - start < ms {

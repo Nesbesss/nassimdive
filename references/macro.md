@@ -1,6 +1,6 @@
 ﻿# Macro reference (Nassimdive v5.2.0)
 
-Call `desktop` with `command:"macro"`. Put `session`, `keepSession`, `finish`, `resume`, `replace`, `format` and `jit` at the envelope. A new macro session stays open across calls by default until `finish:true`, `command:"stop"`, or an explicit `keepSession:false` (with an automatic 90s idle release failsafe). A retained session owns desktop control.
+Call `desktop` with `command:"macro"`. Put `session`, `keepSession`, `finish`, `finishOnSuccess`, `resume`, `replace`, `format` and `jit` at the envelope. A new macro session stays open across calls by default until `finishOnSuccess:true` succeeds, `finish:true`, `command:"stop"`, or an explicit `keepSession:false` (with an automatic 90s idle release failsafe). A retained session owns desktop control.
 
 ## Observe and act
 

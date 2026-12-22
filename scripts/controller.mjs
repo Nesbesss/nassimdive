@@ -1031,6 +1031,8 @@ export class Controller {
     // A local subgoal or wait may be between native jobs and still own control.
     s.macroRunning=true
     s.macroRemainder=undefined
+    // Screen capture takes a few hundred ms to start. Begin while earlier steps run.
+    s.warm=mac && Boolean(spec.steps?.some(step=>step.op==='reflex'))
     this.#enter(s)
     let result
     try {
@@ -1061,7 +1063,7 @@ export class Controller {
       s.macroRunning=false
       this.#leave(s,result)
     }
-    const finish=options.finish ?? (owned && (options.keepSession===false || (options.finishOnSuccess===true && result.ok)))
+    const finish=options.finish ?? (options.finishOnSuccess===true && result.ok || owned && options.keepSession===false)
     result=await this.#finishMacro(s,result,finish)
     if(options.format==='dense') {
       result.dense=macroMod.formatDenseMacroResult(result)
@@ -1821,6 +1823,8 @@ export class Controller {
     const a=actions.length===1 && actions[0]
     const ack=a?.token && (a.op==='picker' && a.files.length===1 ? 'picker' :
       a.op==='key' && /(?:^|\+)(?:enter|return)$/i.test(a.keys) ? 'enter' : undefined)
+    const warm=s.warm ? actions.findIndex(b=>b.op==='state' && b.window) : -1
+    if(warm>=0) { s.warm=false; actions=actions.map((b,i)=>i===warm?{...b,warm:true}:b) }
     const line=JSON.stringify(ack?[{...a,ack:true}]:actions)+'\n'
     if (s!==this.#child || s.stopping) return s.exit.promise
     const pending = s.pending = deferred()

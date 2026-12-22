@@ -9,7 +9,9 @@ let readOnly: Set<String> = ["windows", "wait", "ui", "until", "pageText", "valu
 func runAction(_ a: Map, _ op: String, _ i: Int, _ count: Int, _ changed: Bool, _ results: inout [Any], _ response: inout Map, _ shot: inout Map?) throws {
     switch op {
     case "windows": results.append(try Apps.windows(a))
-    case "state": results.append(try Apps.state(a))
+    case "state":
+        results.append(try Apps.state(a))
+        if a.flag("warm") { Capture.warm(try Apps.window(a)) }
     case "ui": results.append(try Scan.ui(a))
     case "settle": results.append(try Scan.settle(a))
     case "until": results.append(try Scan.until(a))

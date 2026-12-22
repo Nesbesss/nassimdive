@@ -17,6 +17,10 @@ for(const name of skipped) {
   if(!text.includes("test('"+name+"'")) throw Error('Upstream test renamed: '+name)
   text=text.replace("test('"+name+"'","test.skip('"+name+"'")
 }
+// On a Mac, agents get the page back after reflex. tests/mac.test.mjs covers that.
+const pixels="[{op:'pageText'},{op:'reflex',color:'red'},{op:'findVisual'"
+if(!text.includes(pixels)) throw Error('Upstream pixel step test changed')
+text=text.replace(pixels,"[{op:'pageText'},{op:'findVisual'")
 writeFileSync(to,text)
 const r=spawnSync(process.execPath,['--test',to],{stdio:'inherit',env:{...process.env,NASSIMDIVE_PLATFORM:'darwin'}})
 rmSync(to,{force:true})

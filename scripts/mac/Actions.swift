@@ -32,10 +32,22 @@ enum Actions {
             if i.id == w.id || i.pid == w.pid && i.layer > 0 { return }
             // The Dock and window server draw full-screen helpers that pass clicks through.
             if i.layer != 0 && ["Dock", "Window Server", "WindowManager", "Control Center", "Notification Center", "Cua Driver"].contains(i.owner) && i.bounds.width > 800 && i.bounds.height > 600 { continue }
+            // Screenshot tools and the like leave invisible layers that let clicks through.
+            // Only the system knows, so ask it which window a click would reach.
+            if i.pid != w.pid, receives(p, w) { return }
             if i.pid == w.pid && i.layer == 0 { throw Failure("Point (\(Int(p.x)), \(Int(p.y))) is outside the requested window or covered by window \(i.id).") }
             throw Failure("Point (\(Int(p.x)), \(Int(p.y))) is outside the requested window or covered by \(i.owner).")
         }
         throw Failure("Point (\(Int(p.x)), \(Int(p.y))) is outside the requested window or covered.")
+    }
+
+    /// True if a mouse press at this point would land in the window, or in a popup of its app.
+    private static func receives(_ p: CGPoint, _ w: Win) -> Bool {
+        let hit = DispatchQueue.main.sync { () -> Int in
+            let height = NSScreen.screens.first?.frame.height ?? 0
+            return NSWindow.windowNumber(at: NSPoint(x: p.x, y: height - p.y), belowWindowWithWindowNumber: 0)
+        }
+        return hit == w.id || Apps.onscreen().contains { $0.id == hit && $0.pid == w.pid && $0.layer > 0 }
     }
 
     private static func related(_ a: AXUIElement, _ b: AXUIElement) -> Bool {
@@ -127,9 +139,32 @@ enum Actions {
 
     static func key(_ a: Map) throws {
         let w = try Apps.window(a), g = try focusGuard(a, w)
-        try Input.key(a.str("keys"), hold: a.num("hold", 0)) {
+        let guarded = {
             try g()
             if a.has("title") { try Apps.requireTitle(w, a.str("title")) }
+        }
+        let keys = try a.str("keys")
+        guard ["cmd+a", "command+a", "meta+a"].contains(keys.lowercased()) else { return try Input.key(keys, hold: a.num("hold", 0), guarded: guarded) }
+        try selectAll(w) { try Input.key(keys, hold: a.num("hold", 0), guarded: guarded) } check: { try guarded() }
+    }
+
+    /// Chromium runs Select All from its menu, a moment after the key. Text typed
+    /// before that lands first, gets selected and is then overwritten.
+    private static func selectAll(_ w: Win, send: () throws -> Void, check: () throws -> Void) throws {
+        try check()
+        let field = AX.element(w.app, kAXFocusedUIElementAttribute)
+        /// Nil when the selection cannot be read.
+        func selected() -> Bool? {
+            guard let field, let n = Node(field), !n.secure, let v = n.valueText, !v.isEmpty, let r = AX.range(field, kAXSelectedTextRangeAttribute) else { return nil }
+            return r.length >= v.utf16.count
+        }
+        if let field, let n = Node(field), !n.secure, ["AXTextField", "AXSearchField", "AXComboBox"].contains(n.role), n.value is String, n.valueText == "" { return }
+        let before = selected()
+        try send()
+        let end = nowMs() + (before == false ? 250 : 60)
+        while nowMs() < end {
+            if before == false, selected() == true { return }
+            try Session.pause(4)
         }
     }
     static func text(_ a: Map) throws {
@@ -285,16 +320,20 @@ enum Actions {
         }
         AXUIElementSetMessagingTimeout(found.0, 1)
         _ = AXUIElementPerformAction(found.0, kAXPressAction as CFString)
+        func collapse() { if item.web, AX.bool(item.el, kAXExpandedAttribute) == true { AXUIElementPerformAction(item.el, kAXPressAction as CFString) } }
+        // Chrome keeps the menu open after a choice. A second press closes it at once, where
+        // Escape takes 300 ms. Send it now, so that closing and confirming overlap.
+        let chrome = Apps.browsers.contains(w.pid)
+        if chrome { collapse() }
         // Prove the choice from the control, and that the menu is gone.
         let end = nowMs() + 900
         while nowMs() < end {
             if let v = Node(item.el)?.valueText, normal(v) == normal(found.1) {
-                // In Chrome a second press closes the menu at once. Escape takes 300 ms.
-                if item.web, AX.bool(item.el, kAXExpandedAttribute) == true { AXUIElementPerformAction(item.el, kAXPressAction as CFString) }
+                if !chrome { collapse() }
                 closeMenu(w, item.el)
                 return done(found.1)
             }
-            try Session.pause(6)
+            try Session.pause(4)
         }
         closeMenu(w, item.el)
         if item.role == "AXMenuButton" { return done(found.1) }

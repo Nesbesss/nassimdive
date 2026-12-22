@@ -66,6 +66,50 @@ test('a title cannot stand in for the app, and two windows of one app stay ambig
   const r=await executeMacro(two.controller,'s',{steps:[{op:'open',app:'chrome'}]})
   assert.equal(r.ok,false); assert.equal(r.candidates.length,2)
 })
+test('every browser channel gets its fields set directly, other apps are typed into',async()=>{
+  for(const [app,op] of [['Google Chrome','setValue'],['Google Chrome for Testing','setValue'],['Google Chrome Canary','setValue'],['Firefox Developer Edition','setValue'],['Safari Technology Preview','setValue'],['Slack','text']]) {
+    const calls=[];let value=''
+    const controller={async run(session,actions) {
+      const results=[]
+      for(const a of actions) {
+        calls.push(a.op)
+        if(a.op==='windows') results.push([{window:10,pid:1,title:'T',app}])
+        if(a.op==='state') results.push({window:10,active:true,pid:1,title:'T',app})
+        if(a.op==='setValue' || a.op==='text') value=a.text
+        if(a.op==='setValue' || a.op==='value') results.push({window:10,control:1,value})
+        if(a.op==='ui') results.push({window:10,controls:[{control:1,type:'Edit',name:'City',x:1,y:1,value}]})
+        if(a.op==='settle') return {completed:0,error:'unsupported'}
+      }
+      return {completed:actions.length,results,foreground:10}
+    }}
+    const r=await executeMacro(controller,'s',{window:10,steps:[{op:'fill',target:'City',value:'Amsterdam'}]})
+    assert.equal(r.ok,true,app+': '+r.error)
+    assert.deepEqual(calls.filter(c=>c==='setValue' || c==='text'),[op],app)
+  }
+})
+test('a macro that ends in reflex returns the page, so nobody has to look again',async()=>{
+  const calls=[],view={window:10,controls:[{control:1,type:'Text',name:'Map clear',x:1,y:1}]},state={window:10,active:true,pid:1,title:'T',app:'Google Chrome'}
+  const controller={async run(session,actions) {
+    const results=[]
+    for(const a of actions) {
+      calls.push(a.op)
+      if(a.op==='windows') results.push([{window:10,pid:1,title:'T',app:'Google Chrome'}])
+      if(a.op==='state') results.push(state)
+      if(a.op==='ui') results.push({...view,controls:[]})
+      if(a.op==='reflex') results.push({count:4,reason:'times'})
+      if(a.op==='settle') results.push({state,ui:view,settled:true})
+    }
+    return {completed:actions.length,results,foreground:10}
+  }}
+  const spec={window:10,steps:[{op:'reflex',color:'#ff2d55',times:4}]}
+  const r=await executeMacro(controller,'s',spec,{format:'dense'})
+  assert.equal(r.ok,true,r.error); assert.equal(r.reflex.count,4); assert.match(r.dense,/Map clear/)
+  assert.deepEqual(calls.slice(calls.indexOf('reflex')),['reflex','settle'])
+  // JSON callers keep the exact native sequence.
+  calls.length=0
+  assert.equal((await executeMacro(controller,'s',spec)).ok,true)
+  assert.ok(!calls.includes('settle'))
+})
 const helper=fileURLToPath(new URL('../scripts/nassimdive-mac',import.meta.url))
 test('the native helper starts and reports its version',{skip:process.platform!=='darwin' || !existsSync(helper)},()=>{
   assert.match(spawnSync(helper,['--version'],{encoding:'utf8'}).stdout,/^5\.2\.0-mac/)
