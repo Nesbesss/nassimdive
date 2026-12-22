@@ -62,8 +62,8 @@ function flushPending(){
   for(const flush of pending)flush()
 }
 
-export function createPlaybook({path=process.env.SLOP_PLAYBOOK_PATH ||
-  join(process.env.LOCALAPPDATA || homedir(),'Slop','playbook-cache.json'),maxKeys=200,maxAliases=40}={}){
+export function createPlaybook({path=process.env.NASSIMDIVE_PLAYBOOK_PATH ||
+  join(process.env.LOCALAPPDATA || homedir(),'Nassimdive','playbook-cache.json'),maxKeys=200,maxAliases=40}={}){
   maxKeys=limit(maxKeys,200)
   maxAliases=limit(maxAliases,40)
   const screens=new Map()

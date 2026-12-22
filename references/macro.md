@@ -1,4 +1,4 @@
-﻿# Macro reference (SlopDive v5.2.0)
+﻿# Macro reference (Nassimdive v5.2.0)
 
 Call `desktop` with `command:"macro"`. Put `session`, `keepSession`, `finish`, `resume`, `replace`, `format` and `jit` at the envelope. A new macro session stays open across calls by default until `finish:true`, `command:"stop"`, or an explicit `keepSession:false` (with an automatic 90s idle release failsafe). A retained session owns desktop control.
 
@@ -46,7 +46,7 @@ Limit the search with `region` as [x,y,width,height]. Pass `frame` to search the
 
 If `found` is true, click the returned `frame`, `x` and `y` in the next macro. Only the latest frame is valid. A new shot or search replaces it.
 
-To do both in one step, add `visualFallback:true` to a named click. Slop tries UI Automation first. If no control matches, it looks for that text on screen and clicks a single match. The result lists that click as a `~` row with its `source`. Several matches, none, or only part of a longer word click nothing. Slop reads the whole line again before it clicks, and an unreadable line stops it. It is refused for commits such as Pay, Send or Delete.
+To do both in one step, add `visualFallback:true` to a named click. Nassimdive tries UI Automation first. If no control matches, it looks for that text on screen and clicks a single match. The result lists that click as a `~` row with its `source`. Several matches, none, or only part of a longer word click nothing. Nassimdive reads the whole line again before it clicks, and an unreadable line stops it. It is refused for commits such as Pay, Send or Delete.
 
 ```json
 {"command":"macro","session":"SESSION","macro":{"window":10,"steps":[{"op":"click","target":"Export","visualFallback":true}]}}
@@ -91,16 +91,16 @@ Add `jit` at the envelope to learn a macro that you will run again. Only a verif
 
 A replay reports `jitHit` with its `name`, `steps` and `tier`. A `JIT_MISS` runs nothing, so send the full steps instead. All commit gates still apply. A learned commit also needs an `assert` step next to it, or `verify` on the replay. `needsAssert:true` marks a workflow without one. `jit:true` uses one shared unnamed slot that cannot replay a commit. Labels and names that look like a card number, code, password, token or address are never learned.
 
-Workflows last until the process exits. Set `SLOP_JIT_PATH` to a file path to keep them. `saved:true` and `tier:"disk"` mean that this workflow is in that file. `saved:false` and `tier:"memory"` mean that it is only in this process, for example because it has a commit without an assertion. The file holds labels, parameter names and hashes, never values.
+Workflows last until the process exits. Set `NASSIMDIVE_JIT_PATH` to a file path to keep them. `saved:true` and `tier:"disk"` mean that this workflow is in that file. `saved:false` and `tier:"memory"` mean that it is only in this process, for example because it has a commit without an assertion. The file holds labels, parameter names and hashes, never values.
 
 ## Output
 
-Dense MCP rows start with an `@w` window header and JSON-quoted labels and values. Codes include e (edit), b (button), c (checkbox), r (radio), o (combo), l (link) and t (text). Flags show offscreen (^), disabled (-), read-only (!), focused (*) and truncated (~). Use envelope `format:"json"` for structured rows. Programmatic `connect()` defaults to JSON. `returnUi:false` suppresses successful rows. Failures include available fresh UI. `SLOP_LEGACY=1` additionally lists `desktop_legacy`.
+Dense MCP rows start with an `@w` window header and JSON-quoted labels and values. Codes include e (edit), b (button), c (checkbox), r (radio), o (combo), l (link) and t (text). Flags show offscreen (^), disabled (-), read-only (!), focused (*) and truncated (~). Use envelope `format:"json"` for structured rows. Programmatic `connect()` defaults to JSON. `returnUi:false` suppresses successful rows. Failures include available fresh UI. `NASSIMDIVE_LEGACY=1` additionally lists `desktop_legacy`.
 
-The response that releases a session ends with one timing row. `slop` is time spent in Slop and `between` is time spent waiting for the caller. `command:"status"` returns the same totals as `timing` until another session starts.
+The response that releases a session ends with one timing row. `dive` is time spent in Nassimdive and `between` is time spent waiting for the caller. `command:"status"` returns the same totals as `timing` until another session starts.
 
 ```text
-@timing session=5600ms slop=1350ms between=4250ms req=2 act=14 img=0
+@timing session=5600ms dive=1350ms between=4250ms req=2 act=14 img=0
 ```
 
 ## Scripts and hooks

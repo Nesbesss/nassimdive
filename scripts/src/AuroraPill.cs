@@ -4,9 +4,9 @@ using System.Drawing.Imaging;
 using System.Drawing.Text;
 using System.Runtime.InteropServices;
 
-namespace Slop
+namespace Nassimdive
 {
-    // Dark aurora glass "SlopDive | Stop [Esc]" control. Proportions are measured
+    // Dark aurora glass "Nassimdive | Stop [Esc]" control. Proportions are measured
     // once per DPI so every element sits on the capsule's optical grid.
     internal sealed class AuroraPill : IDisposable
     {
@@ -48,7 +48,7 @@ namespace Slop
             using (var fmt = StringFormat.GenericTypographic)
             {
                 g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
-                wLabel = g.MeasureString("SlopDive", font, PointF.Empty, fmt).Width;
+                wLabel = g.MeasureString("Nassimdive", font, PointF.Empty, fmt).Width;
                 wStop = g.MeasureString("Stop", font, PointF.Empty, fmt).Width;
                 wEsc = g.MeasureString("Esc", keyFont, PointF.Empty, fmt).Width;
             }
@@ -69,7 +69,7 @@ namespace Slop
             keyHw = keyW * .5f; keyHh = (PillH - 2 * keyGap) * .5f; keyX = Pad + keyAt + keyHw; keyRad = Math.Min(keyHh, 4.4f * s);
             washL = Pad + labelX; washR = keyX + keyHw - 2 * s;
 
-            maskLabel = TextMask("SlopDive", label, Pad + labelX);
+            maskLabel = TextMask("Nassimdive", label, Pad + labelX);
             maskStop = TextMask("Stop", label, Pad + stopX);
             maskKey = TextMask("Esc", key, keyX - wEsc * .5f);
             maskShadow = ShadowMask(Math.Max(1, (int)Math.Round(.9f * s)), Math.Max(1, (int)Math.Round(.7f * s)));

@@ -7,7 +7,7 @@ using System.Security.Cryptography.X509Certificates;
 using System.Text.RegularExpressions;
 using Map = System.Collections.Generic.Dictionary<string,object>;
 
-namespace Slop
+namespace Nassimdive
 {
     internal static partial class Desktop
     {
@@ -31,7 +31,7 @@ namespace Slop
             IntPtr processAttributes,IntPtr threadAttributes,bool bInheritHandles,uint flags,
             IntPtr environment,string directory,ref StartupInfo startup,out ProcessInfo info);
 
-        // Keep the validated executable explicit and Slop's session pipes private.
+        // Keep the validated executable explicit and Nassimdive's session pipes private.
         static int StartGuiProcess(string path,string arguments)
         {
             var command=new System.Text.StringBuilder("\""+path+"\"");

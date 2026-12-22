@@ -10,7 +10,7 @@ Use the session and frame from `open` or `live`. Use `run` with `ui` if you need
 {"command":"flow","session":"ID","background":true,"flow":{"window":123,"frame":1000000001,"steps":[{"key":"ctrl+f"},{"fill":"Search","replace":true,"text":"lighthouse","enter":true},{"wait":"Results"},{"click":"Details"}]}}
 ```
 
-The optional first shortcut uses the delivered view. Every named step scans again for one exact enabled control. Missing, duplicate and partially scanned matches cancel the remaining steps. Read-only scans may repeat when the view changes. Slop does not repeat presses. Use the shortcut only when it is appropriate for that app.
+The optional first shortcut uses the delivered view. Every named step scans again for one exact enabled control. Missing, duplicate and partially scanned matches cancel the remaining steps. Read-only scans may repeat when the view changes. Nassimdive does not repeat presses. Use the shortcut only when it is appropriate for that app.
 
 If the Results control stays enabled during loading, use a visual condition on Details, for example `{"click":"Details","when":"Are the lighthouse results loaded and ready?"}`. If a name is ambiguous, inspect the returned image and use a read-only scan such as `{"command":"run","session":"ID","plan":{"window":123,"steps":["ui Compact layout"]}}`. No frame is required for this lookup. Do not guess between matching controls.
 

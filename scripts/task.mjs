@@ -9,7 +9,7 @@ import {createRecovery} from './task-recovery.mjs'
 
 // Byte-identical to the benchmarked prompt (the
 // decode-lane alias.txt plus two rules; 66/68 vs 65/68 on the shared bench).
-export const taskSystem='You operate one Windows app through Slop. Given the goal and controls, then updates, return exactly ONE next command:\nclick ID\nfill ID text\nkey keys\ndone\nask question\n\nIDs are uppercase letter codes. Copy only enabled IDs from the controls. Match names exactly. Never guess. Ask when the requested control is missing instead of choosing a similar option. Fill only Edit controls, directly, with unquoted literal text. Example: to type \"meet at noon\" in Edit ZZ, reply fill ZZ meet at noon\nFor lookup, fill just the identifier before submitting the search. To send a message, select the intended conversation first, fill the matching Edit, then press Return using key enter. Follow exact button requests. Reply done as soon as the requested result is visible.\nClick a CheckBox only to change it: leave it alone if it already has the requested On or Off state. Reply done only after every part of the goal is finished.'
+export const taskSystem='You operate one Windows app through Nassimdive. Given the goal and controls, then updates, return exactly ONE next command:\nclick ID\nfill ID text\nkey keys\ndone\nask question\n\nIDs are uppercase letter codes. Copy only enabled IDs from the controls. Match names exactly. Never guess. Ask when the requested control is missing instead of choosing a similar option. Fill only Edit controls, directly, with unquoted literal text. Example: to type \"meet at noon\" in Edit ZZ, reply fill ZZ meet at noon\nFor lookup, fill just the identifier before submitting the search. To send a message, select the intended conversation first, fill the matching Edit, then press Return using key enter. Follow exact button requests. Reply done as soon as the requested result is visible.\nClick a CheckBox only to change it: leave it alone if it already has the requested On or Off state. Reply done only after every part of the goal is finished.'
 
 export const taskSchema={
   type:'object',additionalProperties:false,required:['window','goal'],
@@ -377,7 +377,7 @@ function terminals(g,slot) {
 }
 
 // Persistent Node hosts can expose modules without a global process.
-export function localModel(base=globalThis.process?.env?.SLOP_TASK_MODEL||resident) {
+export function localModel(base=globalThis.process?.env?.NASSIMDIVE_TASK_MODEL||resident) {
   const url=new URL(base)
   if(url.protocol!=='http:' || !['127.0.0.1','localhost','[::1]'].includes(url.hostname))
     throw Error('The task model must be a local loopback endpoint.')
@@ -443,7 +443,7 @@ export function localModel(base=globalThis.process?.env?.SLOP_TASK_MODEL||reside
       }
       const r=await fetch(root+'/v1/chat/completions',{method:'POST',redirect:'error',headers:{'content-type':'application/json'},
         signal:AbortSignal.any([signal,AbortSignal.timeout(Math.max(200,ms))]),
-        body:JSON.stringify({model:'slop-task',messages,temperature:0,max_tokens:96,cache_prompt:true,id_slot:slot,
+        body:JSON.stringify({model:'nassimdive-task',messages,temperature:0,max_tokens:96,cache_prompt:true,id_slot:slot,
           grammar:grammarText,chat_template_kwargs:{enable_thinking:false}})})
       if(!r.ok) throw Error('The local task model failed with HTTP '+r.status+'.')
       const j=await r.json(), c=j.choices?.[0]
@@ -479,7 +479,7 @@ const confirmation=/^(?:successfully )?(?:saved|applied|completed|finished|updat
 const confirmed=(v,before)=>v.complete && !busy(v,before) &&
   v.rows.some(r=>r.type==='Text' && !before.byId.has(r.id) && r.name.length<=40 && confirmation.test(r.name))
 
-// send(actions) performs one guarded Slop input batch; scan(actions) one
+// send(actions) performs one guarded Nassimdive input batch; scan(actions) one
 // read-only observation. Both resolve the raw helper reply.
 export async function runTask(spec,{send,scan:read=send,watch,choose,model,signal,now=()=>performance.now()}) {
   const started=now(), end=started+spec.ms
@@ -518,7 +518,7 @@ export async function runTask(spec,{send,scan:read=send,watch,choose,model,signa
     return ms
   }
   const trace=async entry=>{
-    const path=globalThis.process?.env?.SLOP_TASK_TRACE
+    const path=globalThis.process?.env?.NASSIMDIVE_TASK_TRACE
     if(path) (await import('node:fs')).appendFileSync(path,JSON.stringify(entry)+'\n')
   }
   async function call(fn,actions,kind) {
@@ -616,7 +616,7 @@ export async function runTask(spec,{send,scan:read=send,watch,choose,model,signa
   // Nothing ran: tell the model why and let it choose again, at most twice.
   function answer(reply,note,why) {
     out.steps.pop()
-    if(++feedback>4) throw Object.assign(Error('Slop refused the local model\'s actions five times. Last: '+why),{outcome:'error'})
+    if(++feedback>4) throw Object.assign(Error('Nassimdive refused the local model\'s actions five times. Last: '+why),{outcome:'error'})
     messages.push({role:'assistant',content:reply},{role:'user',content:note+'\nNext action?'})
   }
   try {
@@ -677,7 +677,7 @@ export async function runTask(spec,{send,scan:read=send,watch,choose,model,signa
       info.modelMs+=early?.work??ms
       await trace({t:Math.round(at-started),ms:Math.round(ms),model:reply.text,rows:v.rows.length,
         workMs:Math.round(early?.work??ms),ahead:early?.source,discarded,cache:reply.cache,prefill:reply.prefill,
-        ...(globalThis.process?.env?.SLOP_TASK_PROMPTS && {prompt:messages.at(-1).content})})
+        ...(globalThis.process?.env?.NASSIMDIVE_TASK_PROMPTS && {prompt:messages.at(-1).content})})
       info.turns++
       const text=reply.text.trim(), action=parseReply(text,v)
       out.steps.push(describe(action))

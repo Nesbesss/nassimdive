@@ -457,7 +457,7 @@ const landmarkLookups=new WeakMap()
 export async function createLandmarkStore({file,ttlMs=7*86400000,maxEntries=256}={}){
   need(typeof file==='string'&&isAbsolute(file)&&/\.json$/i.test(file))
   need(integer(ttlMs,1,90*86400000)&&integer(maxEntries,1,4096))
-  const schema='slop-landmarks-v1'
+  const schema='nassimdive-landmarks-v1'
   const info=await lstat(file).catch(e=>{if(e.code!=='ENOENT')throw Error('Landmark store unavailable.')})
   let salt=randomBytes(16).toString('hex'),entries=new Map()
   if(info){
@@ -521,7 +521,7 @@ export async function createLandmarkStore({file,ttlMs=7*86400000,maxEntries=256}
  * Fresh default instance per controller is optional, clearCache() ends reuse.
  */
 export function createDecider({
-  keyFile=join(homedir(),'.slop','decision2.key'),sendLocal=ollama,sendCloud,
+  keyFile=join(homedir(),'.nassimdive','decision2.key'),sendLocal=ollama,sendCloud,
   minConfidence,cacheSize=128,cacheMs=15000,landmarks,onTrajectory
 }={}){
   need(integer(cacheSize,0,1024)&&integer(cacheMs,0,300000))

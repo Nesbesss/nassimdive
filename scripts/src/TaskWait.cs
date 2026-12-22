@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using Map = System.Collections.Generic.Dictionary<string,object>;
 
-namespace Slop
+namespace Nassimdive
 {
     // Called on Session.Execute's worker. Subscribe, pump and unhook on that
     // thread for this wait only. Never read control content in the callback.

@@ -9,8 +9,8 @@ import { editConfig } from '../installer/config.mjs'
 const server = { command: 'node', args: ['D:\\Test Profile\\mcp.mjs'] }
 test('Codex preserves nested tables, settings and other servers across install and uninstall', () => {
   const original = [
-    '# custom profile', '[mcp_servers."slop"] # local', "command = 'custom'", 'args = [',
-    '  "test]path", # ]', ']', 'startup_timeout_sec = 15', '[mcp_servers.slop.env]',
+    '# custom profile', '[mcp_servers."nassimdive"] # local', "command = 'custom'", 'args = [',
+    '  "test]path", # ]', ']', 'startup_timeout_sec = 15', '[mcp_servers.nassimdive.env]',
     'MODE = "test"', '[mcp_servers.other]', 'command = "other"', ''
   ].join('\r\n')
   const result = editConfig('codex', original, server)
@@ -18,33 +18,33 @@ test('Codex preserves nested tables, settings and other servers across install a
   assert.ok(result.endsWith(original.slice(original.indexOf('startup_timeout_sec'))))
   assert.equal(editConfig('codex', result, server), result)
   assert.equal(editConfig('codex', result, server, original), original)
-  assert.throws(() => editConfig('codex', '[mcp_servers]\nslop = { command = "custom" }', server))
+  assert.throws(() => editConfig('codex', '[mcp_servers]\nnassimdive = { command = "custom" }', server))
 })
 
 test('Codex ignores tables in instructions and handles an empty table at EOF', () => {
-  const instructions = 'instructions = """\n[mcp_servers.slop]\ncommand = "example"\n"""\n'
-  const installed = editConfig('codex', instructions + '[mcp_servers.slop]', server)
-  assert.ok(installed.startsWith(instructions + '[mcp_servers.slop]\ncommand = "node"\n'))
+  const instructions = 'instructions = """\n[mcp_servers.nassimdive]\ncommand = "example"\n"""\n'
+  const installed = editConfig('codex', instructions + '[mcp_servers.nassimdive]', server)
+  assert.ok(installed.startsWith(instructions + '[mcp_servers.nassimdive]\ncommand = "node"\n'))
   assert.equal(editConfig('codex', installed, server, instructions), instructions)
   assert.throws(() => editConfig('codex', installed.replace('"node"', '"custom"'), server, instructions))
 })
 
 test('JSON preserves other servers and changes made after installation', () => {
-  const prior = { theme: 'night', mcpServers: { other: { command: 'test' }, slop: { command: 'old', env: { mode: '1' } } } }
+  const prior = { theme: 'night', mcpServers: { other: { command: 'test' }, nassimdive: { command: 'old', env: { mode: '1' } } } }
   const original = JSON.stringify(prior)
   const installed = JSON.parse(editConfig('claude', original, server))
-  assert.deepEqual(installed.mcpServers.slop, { ...server, env: { mode: '1' } })
+  assert.deepEqual(installed.mcpServers.nassimdive, { ...server, env: { mode: '1' } })
   installed.theme = 'day'
   const restored = JSON.parse(editConfig('claude', JSON.stringify(installed), server, original))
   assert.deepEqual(restored, { ...prior, theme: 'day' })
   assert.throws(() => editConfig('claude', '{', server))
   assert.throws(() => editConfig('cursor', '{"mcpServers":[]}', server))
-  assert.throws(() => editConfig('cursor', '{"mcpServers":{"slop":{"url":"https://example.org"}}}', server))
+  assert.throws(() => editConfig('cursor', '{"mcpServers":{"nassimdive":{"url":"https://example.org"}}}', server))
 })
 
 const root = resolve(import.meta.dirname, '..')
 function sandbox(t) {
-  const home = mkdtempSync(join(tmpdir(), 'SlopDive test '))
+  const home = mkdtempSync(join(tmpdir(), 'Nassimdive test '))
   t.after(() => rmSync(home, { recursive: true, force: true }))
   const env = { ...process.env, USERPROFILE: home, HOME: home, LOCALAPPDATA: home, APPDATA: home }
   const exec = (args, extra) => spawnSync(process.execPath, args, { cwd: root, encoding: 'utf8', env, ...extra })
@@ -73,13 +73,13 @@ test('dry run and invalid client selection leave an empty profile untouched', t 
 })
 
 test('install, run MCP handshake, reinstall, partially and fully uninstall', {
-  skip: process.platform !== 'win32' || process.arch !== 'x64'
+  skip: process.platform !== 'darwin' && (process.platform !== 'win32' || process.arch !== 'x64')
 }, t => {
   const { home, file, read, write, exec, run } = sandbox(t)
   const codex = '.codex/config.toml'
-  const skill = '.claude/skills/slop/SKILL.md'
-  const runtime = '.slopdive/runtime'
-  const old = '[mcp_servers.slop]\ncommand = "old"\nargs = ["old"]\n[unrelated]\nkey = 1\n'
+  const skill = '.claude/skills/nassimdive/SKILL.md'
+  const runtime = '.nassimdive/runtime'
+  const old = '[mcp_servers.nassimdive]\ncommand = "old"\nargs = ["old"]\n[unrelated]\nkey = 1\n'
   write(skill, 'original skill')
   write(codex, old)
   write('.claude.json', '{"theme":"dark"}')
@@ -91,20 +91,20 @@ test('install, run MCP handshake, reinstall, partially and fully uninstall', {
   assert.ok(!existsSync(file(runtime)))
   write('.cursor/mcp.json', '{}')
   const result = run('--clients', 'all')
-  const command = JSON.parse(result.trim().split('\n').slice(-5).join('\n')).mcpServers.slop
+  const command = JSON.parse(result.trim().split('\n').slice(-5).join('\n')).mcpServers.nassimdive
   assert.equal(command.args[0], file(runtime + '/scripts/mcp.mjs'))
   for (const config of ['.claude.json', '.cursor/mcp.json', '.gemini/antigravity/mcp_config.json']) {
-    assert.deepEqual(JSON.parse(read(config)).mcpServers.slop, command)
+    assert.deepEqual(JSON.parse(read(config)).mcpServers.nassimdive, command)
   }
-  assert.ok(readdirSync(home).some(name => name.startsWith('.claude.json.slopdive-') && name.endsWith('.bak')))
-  assert.match(read(skill), /SlopDive v5.2.0/)
+  assert.ok(readdirSync(home).some(name => name.startsWith('.claude.json.nassimdive-') && name.endsWith('.bak')))
+  assert.match(read(skill), /Nassimdive v5.2.0/)
   assert.ok(read(codex).includes(JSON.stringify(command.args)))
-  for (const exe of ['Slop.exe', 'SlopVision.exe']) assert.ok(existsSync(file(runtime + '/scripts/' + exe)))
+  for (const exe of process.platform === 'darwin' ? ['nassimdive-mac'] : ['Nassimdive.exe', 'NassimdiveVision.exe']) assert.ok(existsSync(file(runtime + '/scripts/' + exe)))
   const hello = exec(command.args, { input: '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}\n', timeout: 10000 })
   assert.equal(hello.status, 0, hello.stderr)
   assert.equal(JSON.parse(hello.stdout).result.serverInfo.version, '5.2.0')
   run()
-  assert.equal(read(codex).split('[mcp_servers.slop]').length, 2)
+  assert.equal(read(codex).split('[mcp_servers.nassimdive]').length, 2)
   write(codex, read(codex) + '# later change\n')
   assert.match(run('--dry-run', '--uninstall'), /Would remove codex/)
   assert.ok(read(codex).includes(JSON.stringify(command.args)))

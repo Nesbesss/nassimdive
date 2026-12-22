@@ -5,7 +5,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 
-namespace Slop
+namespace Nassimdive
 {
     // Owned for exactly one session, inside the desktop mutex. Never persist
     // this setting to the user profile or disable an existing screen reader.
@@ -101,7 +101,7 @@ namespace Slop
         }
         string Enable()
         {
-            if(Environment.GetEnvironmentVariable("SLOP_A11Y")=="0") return "off";
+            if(Environment.GetEnvironmentVariable("NASSIMDIVE_A11Y")=="0") return "off";
             lock(gate)
             {
                 bool? original=read();

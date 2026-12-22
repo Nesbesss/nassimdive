@@ -5,7 +5,7 @@ using System.Drawing;
 using System.Windows.Automation;
 using Map = System.Collections.Generic.Dictionary<string,object>;
 
-namespace Slop
+namespace Nassimdive
 {
     internal static partial class Desktop
     {

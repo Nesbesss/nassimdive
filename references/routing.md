@@ -1,6 +1,6 @@
 # Default operator in T3 Code
 
-Choose the operator once before input. This preference applies to Slop only. The route command cannot switch an existing model or change T3 preferences.
+Choose the operator once before input. This preference applies to Nassimdive only. The route command cannot switch an existing model or change T3 preferences.
 
 | Workload | Operator and execution |
 |---|---|
@@ -27,8 +27,8 @@ const routing = {workload,current:c.inheritedModel,available,
   currentProviderInstanceId:c.inheritedProviderInstanceId}
 const effort = c.inheritedOptions?.find(o=>o.id==="reasoningEffort")?.value
 if (effort) routing.currentEffort=effort
-const response = await tools.mcp__slop__desktop({command:"route",routing})
+const response = await tools.mcp__nassimdive__desktop({command:"route",routing})
 text(response.content[0].text)
 ```
 
-For `current` proceed directly. For `operator` use T3 delegate_task with its returned target unchanged, inherited permissions, mode wait and timeoutMs 45000. Send the user goal, constraints and instruction to use Slop as sole operator, skip routing, verify and release. The parent stays off the desktop. Follow the returned next instruction. For `unavailable` or a failed delegate, report the problem. Never silently switch providers, change global settings or pass credentials. Esc, Stop, interruption or a lost session ends input for everyone.
+For `current` proceed directly. For `operator` use T3 delegate_task with its returned target unchanged, inherited permissions, mode wait and timeoutMs 45000. Send the user goal, constraints and instruction to use Nassimdive as sole operator, skip routing, verify and release. The parent stays off the desktop. Follow the returned next instruction. For `unavailable` or a failed delegate, report the problem. Never silently switch providers, change global settings or pass credentials. Esc, Stop, interruption or a lost session ends input for everyone.

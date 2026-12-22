@@ -11,19 +11,20 @@ import { hybridSchema } from './hybrid.mjs'
 import { macroSchema, formatTiming, redactCard } from './macro.mjs'
 import { workflowSchema } from './workflow.mjs'
 import { routineFields } from './routines.mjs'
+import { mac } from './platform.mjs'
 
 const control = new Controller()
 const VERSION='5.2.0'
 const macroExample='{"command":"macro","keepSession":true,"macro":{"window":10,"scope":"window","steps":[]}}'
 const legacyTool = {
   name:'desktop_legacy',
-  description:`SlopDive ${VERSION} Windows desktop. Start with command:"macro" for UI Automation (UIA) and batched input.
+  description:`Nassimdive ${VERSION} Windows desktop. Start with command:"macro" for UI Automation (UIA) and batched input.
 Chrome Turbo opens Chrome, enters the URL in a new tab, waits for load and returns the page UI in one macro call.
 {"command":"macro","keepSession":true,"macro":{"scope":"page","includeText":true,"steps":[{"op":"open","app":"chrome"},{"op":"navigate","url":"https://example.com","newTab":true}]}}
 Set includeText:true inside macro to read all visible and offscreen product names, prices and stock badges in document order within one UIA scan (0 screenshots, 0 scrolling). Add filter to narrow results. Scan limits apply. Partial results cannot prove absence.
 Use scope:"window" for apps and toolbars, steps:[] to inspect. Reuse the returned session across apps via open or launch. Always release with finish:true on the final macro or command:"stop" with session if stopping early. Omit keepSession for a single call.
-Target visible and offscreen:true controls by name. Slop scrolls supported targets into view. Click by target with optional button:"right" or double:true. Hover then waitFor submenu items. Use {op:"wait",ms:200} for delays, {op:"key",keys:"ctrl+c"} for shortcuts, type at the caret, paste for Ctrl+V, fill with multiline:true for Win11 Notepad. Batch toggle, select, native filePick and verify.
-Only take screenshots when needed. Keep max at 768–1024 (default 1024), never 2048. After shot with grid:true, use the returned frame in a macro click. Never pair this click with look. On Display reset with control retained, reinspect the same session with steps:[]. Never replay uncertain input. Halt on Esc or Stop. Pause for CAPTCHA or unexpected login/2FA. Use workflow only for explicitly requested local Fara tasks. Stay in Slop when requested.`,
+Target visible and offscreen:true controls by name. Nassimdive scrolls supported targets into view. Click by target with optional button:"right" or double:true. Hover then waitFor submenu items. Use {op:"wait",ms:200} for delays, {op:"key",keys:"ctrl+c"} for shortcuts, type at the caret, paste for Ctrl+V, fill with multiline:true for Win11 Notepad. Batch toggle, select, native filePick and verify.
+Only take screenshots when needed. Keep max at 768–1024 (default 1024), never 2048. After shot with grid:true, use the returned frame in a macro click. Never pair this click with look. On Display reset with control retained, reinspect the same session with steps:[]. Never replay uncertain input. Halt on Esc or Stop. Pause for CAPTCHA or unexpected login/2FA. Use workflow only for explicitly requested local Fara tasks. Stay in Nassimdive when requested.`,
   inputSchema:{
     type:'object', additionalProperties:false, required:['command'],
     properties:{
@@ -41,7 +42,7 @@ Only take screenshots when needed. Keep max at 768–1024 (default 1024), never 
       finishOnSuccess:{type:'boolean',description:'Release an auto-started macro on success, or release on workflow success or verified hybrid task or correction success. On escalation, reuse the active session for recovery or stop it before waiting.'},
       flow:flowSchema,
       feedback:{type:'string',enum:['auto','crop','summary','full'],description:'Auto and full work on snapshot runs too. End in see, shot or png, or a supported input for automatic see. On live runs auto sends changes only. Crop and summary need a live view.'},
-      background:{type:'boolean',description:'Run or flow. Return a ticket immediately to plan while Slop works. Collect before more input.'},
+      background:{type:'boolean',description:'Run or flow. Return a ticket immediately to plan while Nassimdive works. Collect before more input.'},
       drawing:drawSchema,
       job:{type:'string',description:'Collect a single background ticket using the same session. Never replay a job.'},
       stream:{type:'boolean',description:'Open streams the foreground client to local Qwen3-VL by default. Use false with open or live to switch to snapshots for dialogs and window management.'},
@@ -101,7 +102,7 @@ const recovery={format:{type:'string',enum:['dense','json']},resume:{type:'strin
     anyOf:[{type:'boolean'},{type:'object',properties:{name:{type:'string'},params:{type:'object'}}}]}}
 Object.assign(legacyTool.inputSchema.properties,recovery)
 const envelopeFields=['session','finish','keepSession','finishOnSuccess','autoStart',...Object.keys(recovery)]
-const tool={name:'desktop',description:`SlopDive ${VERSION}. Use macro to inspect, act and verify. Dense rows by default. Sessions stay open until finish:true, stop or keepSession:false. Click a shot with frame,x,y. findVisual returns frame,x,y without an image. Never replay uncertain input.`,
+const tool={name:'desktop',description:`Nassimdive ${VERSION}. Use macro to inspect, act and verify. Dense rows by default. Sessions stay open until finish:true, stop or keepSession:false. Click a shot with frame,x,y. findVisual returns frame,x,y without an image. Never replay uncertain input.${mac?' This is a Mac: use cmd shortcuts such as cmd+c, and absolute paths such as /Users/me/file.pdf. It moves the real pointer and needs the window in front.':''}`,
   inputSchema:{type:'object',additionalProperties:false,required:['command'],properties:{
     command:{type:'string',enum:['macro','run','stop','status']},macro:frontierMacroSchema,
     actions:{type:'array',maxItems:32,items:{type:'object',required:['op'],properties:{op:actionSchema.properties.op}}},
@@ -171,7 +172,7 @@ function compactSuccess(r) {
   }
 }
 // The final totals of a released session, shared by @timing and status.
-const timingKeys=['sessionMs','slopMs','betweenMs','requests','actions','images']
+const timingKeys=['sessionMs','diveMs','betweenMs','requests','actions','images']
 const totals=t=>Object.fromEntries(timingKeys.map(k=>[k,Math.max(0,Math.round(Number(t[k])||0))]))
 const timed=r=>Number.isFinite(r.timing?.sessionMs)
 function content(r,full=false) {
@@ -261,7 +262,7 @@ function measure(args,r,started) {
   if (r.stopped) {
     const sessionMs=Math.round(now-m.start), betweenMs=Math.round(m.between)
     r.timing={...r.timing,requests:m.requests,plans:m.plans,actions:m.actions,images:m.images,argumentBytes:m.bytes,...(m.hybrid && {hybrid:m.hybrid}),
-      sessionMs,slopMs:sessionMs-betweenMs,betweenMs,afterImageMs:Math.round(m.afterImageMs),
+      sessionMs,diveMs:sessionMs-betweenMs,betweenMs,afterImageMs:Math.round(m.afterImageMs),
       flows:m.flows,flowSteps:m.flowSteps,flowInputs:m.flowInputs,
       objectives:m.objectives,objectiveSteps:m.objectiveSteps,objectiveInputs:m.objectiveInputs,
       objectiveChecks:m.objectiveChecks,objectiveBatches:m.objectiveBatches,
@@ -312,7 +313,7 @@ async function call(id, args) {
       }
       macroErrorHint(r)
       measure(owned===args.session ? args : {...args,session:owned},r,started)
-      if(!owned && !r.session)r.timing={requests:1,actions:r.stepsExecuted??0,images:r.shot?.data?1:0,slopMs:Math.round(performance.now()-started),...r.timing}
+      if(!owned && !r.session)r.timing={requests:1,actions:r.stepsExecuted??0,images:r.shot?.data?1:0,diveMs:Math.round(performance.now()-started),...r.timing}
       return content(r,args.format==='json')
     }
     // These always return JSON. A stray format must not block a release.
@@ -355,7 +356,7 @@ async function call(id, args) {
       const options={finish:args.finish,finishOnSuccess:args.finishOnSuccess,autoStart:args.autoStart,signal:inFlightAbort.signal}
       const r=await control.workflow(args.session,args.workflow,options)
       if(args.session)measure(args,r,started)
-      else r.timing={requests:1,images:r.shot?.data?1:0,slopMs:Math.round(performance.now()-started)}
+      else r.timing={requests:1,images:r.shot?.data?1:0,diveMs:Math.round(performance.now()-started)}
       return content(r)
     }
     if(args.command==='lookup'){
@@ -364,7 +365,7 @@ async function call(id, args) {
         throw Error('Use lookup with its options and optionally an active session.')
       const r=await control.lookup(args.session,args.lookup)
       if(args.session)measure(args,r,started)
-      else r.timing={requests:1,images:r.shot?.data?1:0,slopMs:Math.round(performance.now()-started)}
+      else r.timing={requests:1,images:r.shot?.data?1:0,diveMs:Math.round(performance.now()-started)}
       return content(r)
     }
     if(objective && (!args.session || !args.objective ||
@@ -479,13 +480,13 @@ async function receive(line) {
     case 'initialize': {
       const versions = ['2025-11-25','2025-06-18','2025-03-26','2024-11-05']
       const protocolVersion = versions.includes(params.protocolVersion) ? params.protocolVersion : versions[0]
-      send({id,result:{protocolVersion,capabilities:{tools:{}},serverInfo:{name:'slop',version:VERSION}}})
+      send({id,result:{protocolVersion,capabilities:{tools:{}},serverInfo:{name:'nassimdive',version:VERSION}}})
       break
     }
     case 'ping': send({id,result:{}}); break
-    case 'tools/list': send({id,result:{tools:process.env.SLOP_LEGACY==='1'?[tool,legacyTool]:[tool]}}); break
+    case 'tools/list': send({id,result:{tools:process.env.NASSIMDIVE_LEGACY==='1'?[tool,legacyTool]:[tool]}}); break
     case 'tools/call':
-      if (params.name !== tool.name && !(process.env.SLOP_LEGACY==='1' && params.name===legacyTool.name)) send({id,error:{code:-32602,message:'Unknown tool'}})
+      if (params.name !== tool.name && !(process.env.NASSIMDIVE_LEGACY==='1' && params.name===legacyTool.name)) send({id,error:{code:-32602,message:'Unknown tool'}})
       else send({id,result:await call(id,params.arguments || {})})
       break
     default: send({id,error:{code:-32601,message:'Method not found'}})

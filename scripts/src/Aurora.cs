@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 
-namespace Slop
+namespace Nassimdive
 {
     // Shared colour, noise and falloff tables for the Boreal Veil look. Lanes are
     // premultiplied A,R,G,B in 16 bits each, so light can be summed in one add.

@@ -8,7 +8,7 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows.Forms;
 
-namespace Slop
+namespace Nassimdive
 {
     // Windows are owned by the message-pump thread. All pixel math, desktop capture
     // and frame uploads run on a low-priority background thread, so drawing never
@@ -102,8 +102,8 @@ namespace Slop
         // every decoration out of captures, so nothing near an edge is ever masked.
         internal Rectangle[] HaloBounds { get; private set; }
         // Opt in to a visible overlay in OBS and other recordings, demo videos included.
-        internal static readonly bool Recordable = Environment.GetEnvironmentVariable("SLOP_SHOW_OVERLAY_IN_RECORDINGS") == "1"
-            || File.Exists(Path.Combine(Path.GetTempPath(), "slop-record-overlay.flag"));
+        internal static readonly bool Recordable = Environment.GetEnvironmentVariable("NASSIMDIVE_SHOW_OVERLAY_IN_RECORDINGS") == "1"
+            || File.Exists(Path.Combine(Path.GetTempPath(), "nassimdive-record-overlay.flag"));
         public bool IsStopPoint(int x, int y)
         {
             foreach (Rectangle rect in buttons) if (rect.Contains(x, y)) return true;
@@ -145,7 +145,7 @@ namespace Slop
                 }
 
                 var ready = new System.Threading.Tasks.TaskCompletionSource<Exception>();
-                hookThread = new Thread(HookLoop) { IsBackground = true, Name = "Slop emergency stop" };
+                hookThread = new Thread(HookLoop) { IsBackground = true, Name = "Nassimdive emergency stop" };
                 hookThread.Start(ready);
                 if (!ready.Task.Wait(2000)) throw new TimeoutException("Emergency stop hook startup timed out.");
                 if (ready.Task.Result != null) throw ready.Task.Result;
@@ -161,7 +161,7 @@ namespace Slop
                 {
                     IsBackground = true,
                     Priority = ThreadPriority.BelowNormal,
-                    Name = "Slop overlay renderer"
+                    Name = "Nassimdive overlay renderer"
                 };
                 renderThread.Start();
 
@@ -288,7 +288,7 @@ namespace Slop
             const double Period = 1 / 30.0;
             var clock = System.Diagnostics.Stopwatch.StartNew();
             double before = 0, next = 0, cost = 0, t = 0;
-            string dump = Environment.GetEnvironmentVariable("SLOP_OVERLAY_DUMP");
+            string dump = Environment.GetEnvironmentVariable("NASSIMDIVE_OVERLAY_DUMP");
             for (int frame = 0; !disposed; frame++)
             {
                 double began = clock.Elapsed.TotalSeconds;
@@ -440,7 +440,7 @@ namespace Slop
         }
 
         // ------------------------------------------------------------------
-        //  SLOP_OVERLAY_DUMP: a faithful composite of the real desktop, the
+        //  NASSIMDIVE_OVERLAY_DUMP: a faithful composite of the real desktop, the
         //  aurora border and the live glass pill (plus a hovered variant).
         // ------------------------------------------------------------------
         static void WriteDumps(Veil v, string path, double t, double cost)
@@ -589,7 +589,7 @@ namespace Slop
                 dibBitmap = CreateTopDownDib(bounds.Width, bounds.Height, out dibDc, out dibOld, out dibBits);
                 CreateHandle(new CreateParams
                 {
-                    Caption = button ? "SlopDive - AI in control - Stop (Esc)" : "",
+                    Caption = button ? "Nassimdive - AI in control - Stop (Esc)" : "",
                     Style = unchecked((int)0x80000000),
                     ExStyle = 0x08080088 | (button ? 0 : 0x20),
                     X = bounds.X, Y = bounds.Y, Width = bounds.Width, Height = bounds.Height

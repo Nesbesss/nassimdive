@@ -7,7 +7,7 @@ using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using Map = System.Collections.Generic.Dictionary<string,object>;
 
-namespace Slop
+namespace Nassimdive
 {
     // Copy on the input thread so the screenshot precedes the next gesture.
     // Only the immutable copy reaches the encoder. It has no input path and

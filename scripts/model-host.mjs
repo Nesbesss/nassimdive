@@ -13,7 +13,7 @@ const failure=(code,message)=>Object.assign(Error(message),{code})
 // or rely on DNS to resolve localhost.
 function endpoint(options) {
   const env=options.env??process.env
-  const url=new URL(options.baseUrl??env.SLOP_FARA_BASE_URL??('http://127.0.0.1:'+(env.SLOP_FARA_PORT??8090)))
+  const url=new URL(options.baseUrl??env.NASSIMDIVE_FARA_BASE_URL??('http://127.0.0.1:'+(env.NASSIMDIVE_FARA_PORT??8090)))
   if (url.protocol!=='http:' || !['127.0.0.1','localhost','[::1]'].includes(url.hostname) ||
       url.username || url.password || !['/','/v1','/v1/'].includes(url.pathname) ||
       url.search || url.hash || url.port==='0') throw TypeError('Expected a loopback HTTP model URL')
@@ -21,25 +21,25 @@ function endpoint(options) {
   return url.origin
 }
 
-const alias=env=>env.SLOP_FARA_ALIAS ?? (env.SLOP_FARA_MODEL?.endsWith('.gguf') ? undefined : env.SLOP_FARA_MODEL) ?? 'slop-task'
+const alias=env=>env.NASSIMDIVE_FARA_ALIAS ?? (env.NASSIMDIVE_FARA_MODEL?.endsWith('.gguf') ? undefined : env.NASSIMDIVE_FARA_MODEL) ?? 'nassimdive-task'
 
 // Resolve optional Fara files under the user profile, never the current directory.
 export function discoverFaraConfig(options={}) {
   const env=options.env??process.env
-  const root=resolve(options.root??env.SLOP_FARA_ROOT??join(homedir(),'.slopdive','models'))
+  const root=resolve(options.root??env.NASSIMDIVE_FARA_ROOT??join(homedir(),'.nassimdive','models'))
   const baseUrl=endpoint(options),url=new URL(baseUrl)
-  const exePath=resolve(root,options.exePath??env.SLOP_FARA_EXE??'llama-server.exe')
-  const modelPath=resolve(root,options.modelPath??env.SLOP_FARA_MODEL_PATH??
-    (env.SLOP_FARA_MODEL?.endsWith('.gguf') ? env.SLOP_FARA_MODEL : 'Fara1.5-9B-Q4_K_M.gguf'))
-  const mmprojPath=resolve(root,options.mmprojPath??env.SLOP_FARA_MMPROJ??'mmproj-Fara1.5-9B-f16.gguf')
+  const exePath=resolve(root,options.exePath??env.NASSIMDIVE_FARA_EXE??'llama-server.exe')
+  const modelPath=resolve(root,options.modelPath??env.NASSIMDIVE_FARA_MODEL_PATH??
+    (env.NASSIMDIVE_FARA_MODEL?.endsWith('.gguf') ? env.NASSIMDIVE_FARA_MODEL : 'Fara1.5-9B-Q4_K_M.gguf'))
+  const mmprojPath=resolve(root,options.mmprojPath??env.NASSIMDIVE_FARA_MMPROJ??'mmproj-Fara1.5-9B-f16.gguf')
   const model=options.model??alias(env)
-  const args=['-m',modelPath,'--alias',model,'-ngl',env.SLOP_FARA_GPU_LAYERS??'99',
-    '-c',env.SLOP_FARA_CTX??'16384','-np','2','-fa','on',
+  const args=['-m',modelPath,'--alias',model,'-ngl',env.NASSIMDIVE_FARA_GPU_LAYERS??'99',
+    '-c',env.NASSIMDIVE_FARA_CTX??'16384','-np','2','-fa','on',
     '--host',url.hostname==='[::1]'?'::1':url.hostname,'--port',url.port||'80',
-    '--reasoning','off','--cache-ram',env.SLOP_FARA_CACHE_RAM??'0','--offline','--no-ui','--fit','off','--ctx-checkpoints',env.SLOP_FARA_CTX_CHECKPOINTS??'0',
+    '--reasoning','off','--cache-ram',env.NASSIMDIVE_FARA_CACHE_RAM??'0','--offline','--no-ui','--fit','off','--ctx-checkpoints',env.NASSIMDIVE_FARA_CTX_CHECKPOINTS??'0',
     '--jinja','--load-mode','none','-b','512','-ub','256','--mmproj',mmprojPath,
-    '--image-min-tokens',env.SLOP_FARA_IMAGE_MIN_TOKENS??'1024',
-    '--cache-prompt','--cache-type-k',env.SLOP_FARA_CACHE_K??'f16','--cache-type-v',env.SLOP_FARA_CACHE_V??'f16']
+    '--image-min-tokens',env.NASSIMDIVE_FARA_IMAGE_MIN_TOKENS??'1024',
+    '--cache-prompt','--cache-type-k',env.NASSIMDIVE_FARA_CACHE_K??'f16','--cache-type-v',env.NASSIMDIVE_FARA_CACHE_V??'f16']
   return {baseUrl,model,exePath,modelPath,mmprojPath,args}
 }
 
@@ -153,7 +153,7 @@ export async function checkHealth(options={}) {
     const data=await request(baseUrl+'/health',{agent,signal,end})
     if (data?.status!=='ok' && data?.status!=='ready' && data?.ok!==true)
       return {ok:false,baseUrl,status:200,code:'UNHEALTHY'}
-    // The legacy text-only Slop9 launcher uses the same port and alias.
+    // The legacy text-only Nassimdive9 launcher uses the same port and alias.
     // Enable this check once per session before sending private images.
     if (options.verifyModel) {
       const expected=discoverFaraConfig(options).modelPath

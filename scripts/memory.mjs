@@ -157,8 +157,8 @@ export function createRouteMemory(options={}){
   let context,dir,goal
   try{
     goal=options.goal
-    dir=options.dir===undefined ? (process.env.LOCALAPPDATA ? join(process.env.LOCALAPPDATA,'Slop','routes') :
-      join(homedir(),'.slop','routes')) : options.dir
+    dir=options.dir===undefined ? (process.env.LOCALAPPDATA ? join(process.env.LOCALAPPDATA,'Nassimdive','routes') :
+      join(homedir(),'.nassimdive','routes')) : options.dir
     context=lookup(options)
   }catch{}
   const identify=(key,layout)=>digest(key,'route-v1',context,layout)

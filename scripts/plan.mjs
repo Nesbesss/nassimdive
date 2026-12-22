@@ -1,4 +1,4 @@
-import { win32 } from 'node:path'
+import { mac, paths, localPath } from './platform.mjs'
 
 const max = 2147483647
 const id = {type:'integer',minimum:1,maximum:max}
@@ -52,8 +52,8 @@ export function chord(arg,withKey=false) {
     if (!namedKeys.has(key) && !/^(?:[a-z0-9;=,.\x60\/\[\]\\'-]|f(?:[1-9]|1\d|2[0-4])|numpad\d)$/.test(key))
       throw Error('Invalid plan key.')
   }
-  const mods=parts.map(m=>m==='control'?'ctrl':m)
-  if (new Set(mods).size!==mods.length || mods.some(m=>!['ctrl','alt','shift'].includes(m)))
+  const mods=parts.map(m=>m==='control'?'ctrl':mac?({command:'cmd',meta:'cmd',option:'alt',opt:'alt'}[m]??m):m)
+  if (new Set(mods).size!==mods.length || mods.some(m=>!['ctrl','alt','shift',...(mac?['cmd']:[])].includes(m)))
     throw Error('Invalid or repeated modifier.')
   return arg
 }
@@ -62,8 +62,11 @@ export function chord(arg,withKey=false) {
 // only after an exact window title check, rechecked natively before the press.
 // Tab, close and file-open keys can change the document while keeping input in
 // the same window, so they end the current title check.
+// Command does on a Mac what Control does on Windows, so both count as ctrl here.
 function keyParts(keys) {
-  const parts=String(keys).toLowerCase().split('+').map(m=>m==='control'?'ctrl':m)
+  const names={control:'ctrl',...(mac && {cmd:'ctrl',command:'ctrl',meta:'ctrl',option:'alt',opt:'alt'})}
+  const all=String(keys).toLowerCase().split('+'),last=all.pop()
+  const parts=[...new Set(all.map(m=>names[m]??m)),last]
   let key=parts.pop()
   key={del:'delete',back:'backspace',pgup:'pageup',pgdn:'pagedown',left:'arrowleft',right:'arrowright'}[key]??key
   return {mods:parts.sort().join('+'),key}
@@ -71,12 +74,13 @@ function keyParts(keys) {
 export function destructiveKey(keys) {
   const {mods,key}=keyParts(keys)
   return key==='delete' || (key==='backspace' && mods.includes('ctrl')) ||
-    (mods==='ctrl' && ['a','x','w','f4'].includes(key)) || (mods==='alt' && key==='f4') ||
+    (mods==='ctrl' && ['a','x','w','f4',...(mac?['q']:[])].includes(key)) || (mods==='alt' && key==='f4') ||
+    (mac && key==='backspace' && mods.includes('alt')) ||
     (mods==='ctrl+shift' && key==='w')
 }
 export function changesDocument(keys) {
   const {mods,key}=keyParts(keys)
-  return (mods==='ctrl' && (/^[1-9]$/.test(key) || ['tab','pageup','pagedown','n','t','o','w','f4'].includes(key))) ||
+  return (mods==='ctrl' && (/^[1-9]$/.test(key) || ['tab','pageup','pagedown','n','t','o','w','f4',...(mac?['q','[',']','openbracket','closebracket','arrowleft','arrowright']:[])].includes(key))) ||
     (mods==='ctrl+shift' && ['tab','pageup','pagedown','n','t','w'].includes(key)) ||
     (mods==='alt' && ['f4','arrowleft','arrowright'].includes(key))
 }
@@ -92,7 +96,7 @@ function picker(arg) {
     options.settle=integer(keys,50,750)
     ;[keys,title]=words(title)
   }
-  const absolute=s=>/^[a-z]:[\\/]/i.test(s)
+  const absolute=s=>mac?localPath(s):/^[a-z]:[\\/]/i.test(s)
   // Accept absolute files across folders, or a shared folder and bare names.
   // Both forms pass through the controller's existence and duplicate checks.
   if (paths.length && paths.every(absolute)) return {keys,title,files:paths,...options}
@@ -100,7 +104,7 @@ function picker(arg) {
   if (!absolute(dir) || /[<>:"*?\x00-\x1f]/.test(dir.slice(2)) ||
       !names.length || names.length>10 || names.some(n=>!n || /[\\/<>:"*?]|[. ]$/.test(n)))
     throw Error('Use picker [settle] ctrl+o Open|absolute file|absolute file or Open|folder|name|name.')
-  return {keys,title,files:names.map(n=>win32.join(dir,n)),...options}
+  return {keys,title,files:names.map(n=>paths.join(dir,n)),...options}
 }
 
 function parse(line,ctx) {

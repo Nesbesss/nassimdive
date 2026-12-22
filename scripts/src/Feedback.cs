@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using Map = System.Collections.Generic.Dictionary<string,object>;
 
-namespace Slop
+namespace Nassimdive
 {
     internal static partial class Capture
     {

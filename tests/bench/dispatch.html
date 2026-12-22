@@ -1,0 +1,51 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Dispatch Bench</title>
+<style>
+*{box-sizing:border-box}body{font:14px -apple-system,sans-serif;margin:0;background:#f4f5f7;color:#1b1f27}
+header{display:flex;gap:16px;align-items:center;padding:10px 20px;background:#fff;border-bottom:1px solid #d9dce3}
+main{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:14px 20px}section{background:#fff;border:1px solid #d9dce3;border-radius:8px;padding:12px 14px}
+h2{font-size:15px;margin:0 0 8px}label{display:grid;grid-template-columns:120px 1fr;align-items:center;margin:5px 0}
+input:not([type=checkbox]),select{font:inherit;padding:5px 8px;border:1px solid #b9bfca;border-radius:5px;width:100%}
+label.t{grid-template-columns:20px 1fr;gap:6px}button{font:inherit;padding:6px 12px;border:1px solid #2456d6;background:#2456d6;color:#fff;border-radius:5px}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:5px 4px;border-bottom:1px solid #e8eaee}canvas{border:1px solid #b9bfca;border-radius:6px;display:block}
+</style>
+<header><b>Dispatch</b><span id="status" role="status">Ready</span><span id="clock"></span></header>
+<main>
+<section><h2>New job</h2>
+<label>Customer name<input id="customer" aria-label="Customer name"></label>
+<label>Contact email<input id="email" type="email" aria-label="Contact email"></label>
+<label>Phone number<input id="phone" aria-label="Phone number"></label>
+<label>Street address<input id="street" aria-label="Street address"></label>
+<label>City<input id="city" aria-label="City"></label>
+<label>Reference<input id="ref" aria-label="Reference"></label>
+<label>Priority<select id="priority" aria-label="Priority"><option>Low<option selected>Normal<option>High<option>Urgent</select></label>
+<label>Region<select id="region" aria-label="Region"><option>North<option>South<option>East<option>West</select></label>
+<label>Vehicle<select id="vehicle" aria-label="Vehicle"><option>Van<option>Truck<option>Bike</select></label>
+<label class="t"><input type="checkbox" id="fragile" aria-label="Fragile goods">Fragile goods</label>
+<label class="t"><input type="checkbox" id="signature" aria-label="Signature required">Signature required</label>
+<label class="t"><input type="checkbox" id="insured" aria-label="Insured">Insured</label>
+<button id="save">Save job</button></section>
+<section><h2>Tickets</h2><table><tr><th>Ticket<th>Issue<th>State<th></tr>
+<tr><td>T-101<td>Late parcel<td id="s101">Open<td><button data-t="101" aria-label="Approve T-101">Approve</button></tr>
+<tr><td>T-204<td>Wrong address<td id="s204">Open<td><button data-t="204" aria-label="Approve T-204">Approve</button></tr>
+<tr><td>T-317<td>Refund request<td id="s317">Open<td><button data-t="317" aria-label="Approve T-317">Approve</button></tr></table>
+<h2 style="margin-top:14px">Live map</h2><button id="start">Start map</button> <span id="hits">Hits 0 of 4</span>
+<canvas id="map" width="560" height="300" style="width:560px;height:300px;margin-top:8px" aria-label="Live map"></canvas></section></main>
+<script>
+// Every action goes to the local scorer with its own timestamp, so neither driver is trusted to mark its own work.
+const $=id=>document.getElementById(id),log=[],expected={customer:'Amina Verhoeven',email:'amina@example.com',phone:'020-123-4567',street:'Keizersgracht 12',city:'Amsterdam',ref:'JOB-7781',priority:'Urgent',region:'West',vehicle:'Truck',fragile:true,signature:true,insured:true}
+const mark=(k,v)=>log.push({k,v,t:Date.now()});let first=0
+const push=()=>fetch('/result',{method:'POST',body:JSON.stringify({app:'dispatch',run:new URLSearchParams(location.search).get('run'),log,saved,hits,miss,values:values(),trusted})}).catch(()=>{})
+let saved=null,hits=0,miss=0,trusted=0
+const values=()=>Object.fromEntries(Object.keys(expected).map(k=>[k,$(k).type==='checkbox'?$(k).checked:$(k).value]))
+for(const k in expected){$(k).addEventListener('input',e=>{mark('input:'+k);trusted+=e.isTrusted?1:0});$(k).addEventListener('change',()=>{mark('change:'+k);push()})}
+$('save').onclick=()=>{const v=values(),bad=Object.keys(expected).filter(k=>v[k]!==expected[k]);saved=bad.length?'wrong: '+bad.join(', '):'ok';mark('save',saved);$('status').textContent=bad.length?'Check fields: '+bad.join(', '):'Job saved';push()}
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{$('s'+b.dataset.t).textContent='Approved';b.disabled=true;mark('approve:'+b.dataset.t);if(b.dataset.t==='204')$('status').textContent='T-204 approved';push()})
+if(new URLSearchParams(location.search).get('raw'))for(const k of ['mousedown','click','keydown'])addEventListener(k,e=>{mark(k,(e.target.id||e.target.nodeName)+' '+(e.key||e.detail));push()},true)
+const c=$('map'),g=c.getContext('2d'),dpr=devicePixelRatio||1;c.width=560*dpr;c.height=300*dpr;g.scale(dpr,dpr)
+let target=null,seed=Number(new URLSearchParams(location.search).get('seed')??7);const rnd=()=>(seed=(seed*1103515245+12345)&0x7fffffff)/0x7fffffff
+const spawn=()=>{const a=rnd()*6.283;target={x:40+rnd()*480,y:40+rnd()*220,vx:Math.cos(a)*60,vy:Math.sin(a)*60,born:performance.now()}}
+let last=0;const draw=n=>{const dt=Math.min(.05,(n-last)/1000);last=n;g.fillStyle='#e9eef5';g.fillRect(0,0,560,300);g.strokeStyle='#ccd5e2';for(let i=0;i<560;i+=40){g.beginPath();g.moveTo(i,0);g.lineTo(i,300);g.stroke()}
+if(target){target.x+=target.vx*dt;target.y+=target.vy*dt;if(target.x<20||target.x>540)target.vx*=-1;if(target.y<20||target.y>280)target.vy*=-1;g.fillStyle='#ff2d55';g.beginPath();g.arc(target.x,target.y,16,0,7);g.fill()}requestAnimationFrame(draw)};requestAnimationFrame(draw)
+$('start').onclick=()=>{hits=0;miss=0;spawn();mark('start');$('hits').textContent='Hits 0 of 4';push()}
+c.addEventListener('mousedown',e=>{if(!target)return;const r=c.getBoundingClientRect(),d=Math.hypot(e.clientX-r.left-target.x,e.clientY-r.top-target.y);if(d<=20){hits++;mark('hit');$('hits').textContent='Hits '+hits+' of 4';target=null;if(hits<4)spawn();else{$('status').textContent='Map clear'};push()}else{miss++;mark('miss');push()}})
+</script></html>

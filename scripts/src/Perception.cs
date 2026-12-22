@@ -5,7 +5,7 @@ using System.Drawing.Imaging;
 using System.Threading;
 using Map = System.Collections.Generic.Dictionary<string,object>;
 
-namespace Slop
+namespace Nassimdive
 {
     // The observer has no input path and shares neither Capture's frame ID nor its mark.
     // Only one tile grid is kept between samples. The timer never queues a second capture.

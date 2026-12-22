@@ -74,7 +74,7 @@ export const hybridSchema={
   type:'object',additionalProperties:false,required:['frame'],
   oneOf:[{required:['steps']},{required:['navigate']}],
   anyOf:[{required:['steps']},{required:['read']},{required:['heading']}],
-  description:'From a guarded look supply either navigate:true with a destination or an ordered steps plan. Local 9B selects effects. Slop verifies exact controls and results. On handoff inspect the result and plan only remaining work.',
+  description:'From a guarded look supply either navigate:true with a destination or an ordered steps plan. Local 9B selects effects. Nassimdive verifies exact controls and results. On handoff inspect the result and plan only remaining work.',
   properties:{frame:{type:'integer',minimum:1},
     navigate:{type:'boolean',enum:[true],description:'Set true instead of steps for local read-only navigation. Require heading or read labels. Up to six clicks.'},
     capture:{type:'boolean',description:'For browse/tab plans, return a guarded final client JPEG with the verified result.'},

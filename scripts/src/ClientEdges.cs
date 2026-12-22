@@ -3,7 +3,7 @@ using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
-namespace Slop
+namespace Nassimdive
 {
     internal static partial class Desktop
     {

@@ -6,7 +6,7 @@ using System.Drawing;
 using System.Text.RegularExpressions;
 using Map = System.Collections.Generic.Dictionary<string,object>;
 
-namespace Slop
+namespace Nassimdive
 {
     internal sealed partial class Live
     {

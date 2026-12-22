@@ -8,7 +8,7 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using Map = System.Collections.Generic.Dictionary<string,object>;
 
-namespace Slop
+namespace Nassimdive
 {
     internal static partial class Capture
     {

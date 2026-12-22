@@ -1,5 +1,5 @@
 // build.ps1 includes every .cs file. Only build-vision.ps1 needs this entry point.
-#if SLOP_VISION
+#if NASSIMDIVE_VISION
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -10,7 +10,7 @@ using Windows.Graphics.Imaging;
 using Windows.Media.Ocr;
 using Windows.Storage.Streams;
 
-namespace Slop
+namespace Nassimdive
 {
     // One-shot stdin JPEG / stdout JSON, or a bounded stream of independent frames.
     internal static class Vision

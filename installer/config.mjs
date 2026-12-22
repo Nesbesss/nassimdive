@@ -1,7 +1,7 @@
 // Keep unrelated settings intact. Only standard local stdio entries are managed.
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value) && !JSON.isRawJSON?.(value)
 const equal = (a, b) => JSON.stringify(a) === JSON.stringify(b)
-const changed = () => { throw Error('The slop launch command changed. Check it before uninstalling.') }
+const changed = () => { throw Error('The nassimdive launch command changed. Check it before uninstalling.') }
 
 function parseJSON(text) {
   let config
@@ -12,7 +12,7 @@ function parseJSON(text) {
     throw Error('Expected valid JSON. Check the file for comments or trailing commas.')
   }
   if (!object(config) || ('mcpServers' in config && !object(config.mcpServers)) ||
-      (config.mcpServers && 'slop' in config.mcpServers && !object(config.mcpServers.slop))) {
+      (config.mcpServers && 'nassimdive' in config.mcpServers && !object(config.mcpServers.nassimdive))) {
     throw Error('Unexpected MCP configuration shape.')
   }
   return config
@@ -20,25 +20,25 @@ function parseJSON(text) {
 
 function editJSON(text, server, previous) {
   const config = parseJSON(text)
-  const entry = config.mcpServers?.slop
+  const entry = config.mcpServers?.nassimdive
   if (previous === undefined) {
     if (entry?.url || entry?.serverUrl || (entry?.type && entry.type !== 'stdio')) {
-      throw Error('A remote server already uses the name slop.')
+      throw Error('A remote server already uses the name nassimdive.')
     }
     config.mcpServers ??= {}
     const merged = { ...entry, ...server }
     if (equal(entry, merged)) return text
-    config.mcpServers.slop = merged
+    config.mcpServers.nassimdive = merged
   } else {
     if (!entry) return text
     if (entry.command !== server.command || !equal(entry.args, server.args)) changed()
     const original = parseJSON(previous)
-    const prior = original.mcpServers?.slop
+    const prior = original.mcpServers?.nassimdive
     for (const key of ['command', 'args']) {
       if (prior && key in prior) entry[key] = prior[key]
       else delete entry[key]
     }
-    if (!prior && !Object.keys(entry).length) delete config.mcpServers.slop
+    if (!prior && !Object.keys(entry).length) delete config.mcpServers.nassimdive
     if (!original.mcpServers && !Object.keys(config.mcpServers).length) delete config.mcpServers
   }
   return JSON.stringify(config, null, 2).replaceAll('\n', text.includes('\r\n') ? '\r\n' : '\n') + '\n'
@@ -47,7 +47,7 @@ function editJSON(text, server, previous) {
 // Index just the launch fields. Leave comments, custom settings, [..env],
 // and every other table in place. Refuse ambiguous syntax before writing.
 function codexTable(text) {
-  const unsupported = () => { throw Error('Use a standard [mcp_servers.slop] TOML table with command and args.') }
+  const unsupported = () => { throw Error('Use a standard [mcp_servers.nassimdive] TOML table with command and args.') }
   const lines = text.split(/(?<=\n)/)
   // A multiline instruction can contain a literal example of the server
   // table. Skip its contents so the example never becomes an edit target.
@@ -79,14 +79,14 @@ function codexTable(text) {
     if (!line || line.startsWith('#')) continue
     if (line.startsWith('[')) {
       if (start >= 0) { end = i; break }
-      const key = line.split('#')[0].replace(/(["'])(mcp_servers|slop)\1/g, '$2').replace(/\s/g, '')
-      if (key === '[mcp_servers.slop]') start = i
-      else if (key === '[[mcp_servers.slop]]') unsupported()
+      const key = line.split('#')[0].replace(/(["'])(mcp_servers|nassimdive)\1/g, '$2').replace(/\s/g, '')
+      if (key === '[mcp_servers.nassimdive]') start = i
+      else if (key === '[[mcp_servers.nassimdive]]') unsupported()
       parent = key === '[mcp_servers]'
       continue
     }
     const key = line.split('=')[0].replace(/["'\s]/g, '')
-    if (/^mcp_servers(?:\.slop(?:\.|$)|$)/.test(key) || (parent && /^slop(?:\.|$)/.test(key))) unsupported()
+    if (/^mcp_servers(?:\.nassimdive(?:\.|$)|$)/.test(key) || (parent && /^nassimdive(?:\.|$)/.test(key))) unsupported()
     if (start < 0) continue
     if (key === 'url') unsupported()
     if (!['command', 'args'].includes(key)) continue
@@ -112,7 +112,7 @@ function editToml(text, server, previous) {
   if (start < 0) {
     if (previous !== undefined) return text
     const sep = text && !text.endsWith('\n') ? nl : ''
-    return text + sep + '[mcp_servers.slop]' + nl + desired.map(([, row]) => row + nl).join('')
+    return text + sep + '[mcp_servers.nassimdive]' + nl + desired.map(([, row]) => row + nl).join('')
   }
   const old = previous === undefined ? null : codexTable(previous)
   const add = []

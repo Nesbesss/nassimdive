@@ -7,7 +7,7 @@ using System.IO;
 using System.Threading;
 using Map = System.Collections.Generic.Dictionary<string,object>;
 
-namespace Slop
+namespace Nassimdive
 {
     internal static partial class Capture
     {
@@ -59,7 +59,7 @@ namespace Slop
             {
                 stream.Sample();
                 current=stream;
-                stream.worker=new Thread(stream.Pump){IsBackground=true,Name="Slop live view"};
+                stream.worker=new Thread(stream.Pump){IsBackground=true,Name="Nassimdive live view"};
                 stream.worker.Start();
             }
             catch

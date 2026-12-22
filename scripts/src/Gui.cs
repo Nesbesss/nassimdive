@@ -10,7 +10,7 @@ using System.Windows.Automation;
 using System.Windows.Automation.Text;
 using Map = System.Collections.Generic.Dictionary<string,object>;
 
-namespace Slop
+namespace Nassimdive
 {
     // UI Automation observations and guarded access to editable fields.
     internal static partial class Desktop

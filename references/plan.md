@@ -2,7 +2,7 @@
 
 For a [live session](live.md) always pass the latest image frame for pointer coordinates and split at visual transitions. Switch to snapshot mode before using dialogs, menus, previews, remembered targets or window operations. The full command set below applies in snapshot mode.
 
-Send a `plan` instead of `actions` in a single `run` request. Slop checks the whole plan first, then runs the chosen steps locally. Use the observed numeric window ID. Add the latest `frame` for image coordinates. Without it, pointer coordinates are physical screen pixels.
+Send a `plan` instead of `actions` in a single `run` request. Nassimdive checks the whole plan first, then runs the chosen steps locally. Use the observed numeric window ID. Add the latest `frame` for image coordinates. Without it, pointer coordinates are physical screen pixels.
 
 Snapshot runs support `feedback:"auto"` and `"full"`. Both honor explicit final views or add a local `see` after supported inputs within the 32-action limit. A terminal `see` can return a newly opened native dialog verified as belonging to that app. Check `shot.window`. No dialog is automatically accepted. The captured client excludes a hidden taskbar's activation strip of at most four pixels. Expanded taskbars and other obstructions still block guarded capture.
 
@@ -55,7 +55,7 @@ One string per command. Spaces inside labels and text are literal. Brackets belo
 
 ## Destructive keys
 
-`ctrl+a`, `ctrl+x`, `delete` (any modifiers), `ctrl+backspace` and the close keys `ctrl+w`, `ctrl+shift+w`, `ctrl+f4` and `alt+f4` can wipe, delete or close the wrong document when a tab changed under the input. Put `title EXACT WINDOW TITLE` earlier in the plan. Slop then checks that title again right before each such key and stops without pressing if it changed. Tab, close and file-open keys (`ctrl+tab`, `ctrl+1`–`9`, `ctrl+pageup`/`pagedown`, `ctrl+n`, `ctrl+t`, `ctrl+o`, `alt+left`/`right`, the close keys), `picker`, `multi`, `accept` and `dismiss` end the check: add another `title` before the next destructive key. An `until` with the window title does not count. In raw `run` actions pass `"title"` on the key itself. Keys sent to an observed control ID and objective steps are exempt, because they already prove the target field.
+`ctrl+a`, `ctrl+x`, `delete` (any modifiers), `ctrl+backspace` and the close keys `ctrl+w`, `ctrl+shift+w`, `ctrl+f4` and `alt+f4` can wipe, delete or close the wrong document when a tab changed under the input. Put `title EXACT WINDOW TITLE` earlier in the plan. Nassimdive then checks that title again right before each such key and stops without pressing if it changed. Tab, close and file-open keys (`ctrl+tab`, `ctrl+1`–`9`, `ctrl+pageup`/`pagedown`, `ctrl+n`, `ctrl+t`, `ctrl+o`, `alt+left`/`right`, the close keys), `picker`, `multi`, `accept` and `dismiss` end the check: add another `title` before the next destructive key. An `until` with the window title does not count. In raw `run` actions pass `"title"` on the key itself. Keys sent to an observed control ID and objective steps are exempt, because they already prove the target field.
 
 ```json
 {"window":123,"steps":["title Notes.txt - Notepad","key ctrl+a","text New text","key ctrl+s"]}
@@ -89,7 +89,7 @@ For a standard file dialog, use `picker [settleMs] ctrl+i Import File` or `picke
 {"window":123,"steps":["picker ctrl+o Open|C:\\Media|one.mp4|two.mov","shot"]}
 ```
 
-For a verified multi-select dialog, use `multi` to submit 2–10 files from the same directory in a single opening. If quoted paths exceed 259 UTF-16 units, Slop verifies the folder in the address bar before submitting short names. The folder and quoted name list must each fit separately. Inspect the imported items before dependent work. If selection is uncertain, inspect the dialog and the result before sending more input. Do not repeat a submission.
+For a verified multi-select dialog, use `multi` to submit 2–10 files from the same directory in a single opening. If quoted paths exceed 259 UTF-16 units, Nassimdive verifies the folder in the address bar before submitting short names. The folder and quoted name list must each fit separately. Inspect the imported items before dependent work. If selection is uncertain, inspect the dialog and the result before sending more input. Do not repeat a submission.
 
 ```json
 {"window":123,"steps":["multi 450 ctrl+i Import File|C:\\Media|one.mp4|two.mov","shot"]}

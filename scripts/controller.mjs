@@ -17,7 +17,7 @@ import { isDeepStrictEqual } from 'node:util'
 import { setTimeout as pause } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 import { lstatSync, statSync } from 'node:fs'
-import { win32 } from 'node:path'
+import { helper, localPath, mac, paths, windowsOnlyOps } from './platform.mjs'
 import { compactControls, expandBatch, sequences } from './sequences.mjs'
 import { runPlan, decision, compile, chord, destructiveKey, titleHint } from './plan.mjs'
 import { LiveFeed, liveOptions } from './live.mjs'
@@ -26,7 +26,7 @@ import { compileObjective, executeObjective, verifyObjectiveCrop } from './objec
 import { routineRequest, executeRoutine } from './routines.mjs'
 import { compileDrawing } from './draw.mjs'
 
-const binary = fileURLToPath(new URL('./Slop.exe', import.meta.url))
+const binary = fileURLToPath(new URL(helper, import.meta.url))
 const macroBatch=Symbol('internal macro verification')
 const addressRe=/^(address and search bar|search or enter (an )?address|search with .{1,40} or enter address)$/i
 const isAddressBar=c=>c?.type==='Edit' && addressRe.test(c.name?.trim()??'')
@@ -296,10 +296,9 @@ export function validate(actions, starting=false) {
       if (a.crop==='client'||(a.settle??0)>=(a.ms??2000)) throw Error('Watch requires changed/full and settle shorter than timeout.')
       if ((a.title||a.language||a.limit) && a.output!=='ocr') throw Error('Text filters need OCR output.')
     }
+    if (windowsOnlyOps.has(op)) throw Error('Not supported on macOS yet: '+op+'. Use a macro step, or shot, click and key.')
     // The native helper checks existence and rejects links immediately before submission.
-    if (op==='filePick' && (typeof a.path!=='string' || a.path.length>actionSchema.properties.path.maxLength ||
-        !/^[a-z]:[\\/]/i.test(a.path) || /["*?<>|\x00-\x1f\x7f-\x9f:]/.test(a.path.slice(2)) ||
-        !win32.basename(a.path).trim() || /[\\/. ]$/.test(a.path)))
+    if (op==='filePick' && (!localPath(a.path) || !paths.basename(a.path).trim()))
       throw Error('filePick requires an absolute local file path of up to 1000 characters.')
     if (op==='picker') {
       if (a.settle!==undefined && (a.settle<50 || a.settle>=(a.ms??4000)))
@@ -312,16 +311,16 @@ export function validate(actions, starting=false) {
         if(typeof f!=='string' || !/^[a-z]:[\\/]/i.test(f) || /["*?<>|\x00-\x1f\x7f-\x9f:]/.test(f.slice(2))
           || f.length>1000 || !statSync(f,{throwIfNoEntry:false})?.isFile())
           throw Error('Picker needs existing local files, one absolute path per item.')
-        const key=win32.normalize(f).toLowerCase()
+        const key=paths.normalize(f).toLowerCase()
         if(seen.has(key)) throw Error('Duplicate picker file.')
         seen.add(key)
       }
       if (a.multi) {
-        const dirs=new Set(a.files.map(f=>win32.dirname(f).replaceAll('/','\\').toLowerCase()))
+        const dirs=new Set(a.files.map(f=>paths.dirname(f).replaceAll('/','\\').toLowerCase()))
         if(a.files.length<2 || dirs.size!==1) throw Error('Multi requires 2 to 10 distinct files in one folder.')
         const quoted=names=>names.map(f=>'"'+f+'"').join(' ').length
-        if(quoted(a.files)>259 && (a.files[0].length-win32.basename(a.files[0]).length>259 ||
-           quoted(a.files.map(f=>win32.basename(f)))>259))
+        if(quoted(a.files)>259 && (a.files[0].length-paths.basename(a.files[0]).length>259 ||
+           quoted(a.files.map(f=>paths.basename(f)))>259))
           throw Error('Split files so the directory and quoted names each fit 259 characters.')
       }
     }
@@ -341,7 +340,7 @@ export function validate(actions, starting=false) {
       // Match the plan grammar before any earlier click can run. Native key
       // parsing also accepts padded tokens that evade exact shortcut checks.
       try { chord(a.keys,true) }
-      catch { throw Error('Invalid key at action '+(i+1)+'. Use one key or chord without spaces, e.g. ctrl+f. Use text for literal characters.') }
+      catch { throw Error('Invalid key at action '+(i+1)+'. Use one key or chord without spaces, e.g. '+(mac?'cmd':'ctrl')+'+f. Use text for literal characters.') }
     }
     if (op === 'scroll' && !a.dx && !a.dy) throw Error('Specify nonzero wheel ticks.')
     if (op === 'place' && (!a.mode || a.mode === 'bounds')) keys.push('x','y','w','h')
@@ -459,7 +458,7 @@ export async function snapshot(opts={}) {
   try { result=JSON.parse(stdout.replace(/^\ufeff/,'')) } catch {}
   if(!result || typeof result!=='object' || Array.isArray(result) || (error && result.ok!==false))
     return error?.killed ? {ok:false,error:'Snapshot timed out or was too large.',code:'SNAPSHOT_TIMEOUT'} :
-      {ok:false,error:'Snapshot unavailable. This needs Slop.exe 5.1.0 or later.',code:'SNAPSHOT_UNAVAILABLE'}
+      {ok:false,error:mac?'Snapshot unavailable. Run npm run build:mac first.':'Snapshot unavailable. This needs Nassimdive.exe 5.1.0 or later.',code:'SNAPSHOT_UNAVAILABLE'}
   // IDs belong to the helper that just exited. Another session could reuse the
   // same number for a different control, so callers must target by label.
   if(Array.isArray(result.controls)) result.controls=result.controls.map(({control,...row})=>{
@@ -470,19 +469,19 @@ export async function snapshot(opts={}) {
   return result
 }
 
-// Counters only, never arguments or results. Slop time is the session minus
+// Counters only, never arguments or results. Nassimdive time is the session minus
 // the gaps in which it waited for its caller.
 function sessionTiming(m) {
   const sessionMs=Math.round(m.end-m.start), betweenMs=Math.min(sessionMs,Math.round(m.between))
-  return {sessionMs,slopMs:sessionMs-betweenMs,betweenMs,requests:m.requests,actions:m.actions,images:m.images}
+  return {sessionMs,diveMs:sessionMs-betweenMs,betweenMs,requests:m.requests,actions:m.actions,images:m.images}
 }
 
 // Omit steps to replay a workflow under the same jit name, scope and title.
 // A miss runs nothing. The compiled steps still pass every macro check.
-// SLOP_JIT_PATH keeps learned workflows across processes. The store never holds
+// NASSIMDIVE_JIT_PATH keeps learned workflows across processes. The store never holds
 // a value. Load before each use, so concurrent hosts merge what they learned.
 // Runs under node:test stay in memory, whatever the environment says.
-const jitPath=()=>process.env.NODE_TEST_CONTEXT ? undefined : process.env.SLOP_JIT_PATH || undefined
+const jitPath=()=>process.env.NODE_TEST_CONTEXT ? undefined : process.env.NASSIMDIVE_JIT_PATH || undefined
 function jitStore(method,...args) {
   const path=jitPath()
   if(!path) return
@@ -560,10 +559,10 @@ export class Controller {
   #workflowMemory(){
     // Stream C only persists absolute paths. Keep node:test controllers
     // isolated in memory unless the host explicitly supplies a directory.
-    const dir=this.#memoryDir??process.env.SLOP_MEMORY_DIR??(process.env.NODE_TEST_CONTEXT?'':undefined)
+    const dir=this.#memoryDir??process.env.NASSIMDIVE_MEMORY_DIR??(process.env.NODE_TEST_CONTEXT?'':undefined)
     try{return this.#memory??=createWorkflowMemory({dir})}catch{return undefined}
   }
-  idleTimeoutMs = process.env.SLOP_IDLE_TIMEOUT_MS !== undefined ? Number(process.env.SLOP_IDLE_TIMEOUT_MS) : 90_000
+  idleTimeoutMs = process.env.NASSIMDIVE_IDLE_TIMEOUT_MS !== undefined ? Number(process.env.NASSIMDIVE_IDLE_TIMEOUT_MS) : 90_000
   #armIdle(s) {
     if (!s) return
     clearTimeout(s.idleTimer)
@@ -658,6 +657,8 @@ export class Controller {
             s.pending.resolve(msg)
             s.pending=null
           }
+          // The Mac helper has let go of everything here. It only stays to fade out.
+          if(mac) { finalize(); proc.unref() }
         }
         else if (msg.live) { if (!s.stopping) s.feed.accept(msg.live) }
         else if (msg.ready) {
@@ -700,8 +701,8 @@ export class Controller {
       s.exit.resolve({stopped:this.#last,...s.terminal,...(this.#last==='indicator_unresponsive' && s.indicator && {indicator:s.indicator})})
     }
     proc.once('close', finalize)
-    // Launched apps (e.g. Discord) can inherit Slop.exe's stdout pipe handle on Windows,
-    // keeping 'close' open after Slop.exe exits. Drain final stdout briefly, then finalize.
+    // Launched apps (e.g. Discord) can inherit Nassimdive.exe's stdout pipe handle on Windows,
+    // keeping 'close' open after Nassimdive.exe exits. Drain final stdout briefly, then finalize.
     proc.once('exit', () => { s.exitTimer = setTimeout(finalize, 60) })
     const initial = await s.ready.promise
     if (!initial || s.stopping) return s.exit.promise
@@ -1791,7 +1792,7 @@ export class Controller {
 
   async #wire(s,actions) {
     // Reserve a FIFO slot before yielding. A caller can abandon a probe, but
-    // Slop.exe still owns the batch until its reply or process close.
+    // Nassimdive.exe still owns the batch until its reply or process close.
     const previous=s.wireQueue
     const slot=s.wireQueue=deferred()
     if(previous)await previous.promise
@@ -2175,7 +2176,7 @@ export class Controller {
     return {routine:plan.name,...(plan.draft && {draft:true}),accessibility,completed:0,...rest,
       ...(!result.stopped && {session}),steps:objective?.steps??[],inputs:objective?.inputs??0,
       ...(objective?.failed && {failed:objective.failed}),...(names && {inspection:names}),
-      timing:{requests:1,images:result.preview?.data?1:0,slopMs:ms,checks:objective?.checks??0}}
+      timing:{requests:1,images:result.preview?.data?1:0,diveMs:ms,checks:objective?.checks??0}}
   }
 
   async once(actions) {

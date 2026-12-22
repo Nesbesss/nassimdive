@@ -11,13 +11,15 @@ import { createHash, randomUUID } from 'node:crypto'
 import { editConfig } from './installer/config.mjs'
 
 const source = import.meta.dirname
+const mac = process.platform === 'darwin'
+const binaries = mac ? ['nassimdive-mac'] : ['Nassimdive.exe', 'NassimdiveVision.exe']
 const home = homedir()
-const base = join(home, '.slopdive')
+const base = join(home, '.nassimdive')
 const runtime = join(base, 'runtime')
 const manifest = join(base, 'installation.json')
 const server = { command: 'node', args: [join(runtime, 'scripts', 'mcp.mjs')] }
 const stamp = new Date().toISOString().replace(/[:.]/g, '-') + '-' + randomUUID().slice(0, 8)
-const backup = (file, id) => file + '.slopdive-' + id + '.bak'
+const backup = (file, id) => file + '.nassimdive-' + id + '.bak'
 const archive = (name, id) => join(base, 'backups', name + '-' + id)
 const clients = {
   claude: { dir: '.claude', config: '.claude.json' },
@@ -40,12 +42,14 @@ function select(value, uninstall, installed) {
 }
 
 function build() {
-  const shell = join(process.env.SystemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe')
-  const result = spawnSync(shell, ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', join(source, 'scripts', 'build.ps1')],
+  const [shell, args] = mac ? ['/bin/sh', [join(source, 'scripts', 'build-mac.sh'), '--if-changed']] :
+    [join(process.env.SystemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'),
+      ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', join(source, 'scripts', 'build.ps1')]]
+  const result = spawnSync(shell, args,
     { cwd: source, windowsHide: true, stdio: ['ignore', 'ignore', 'inherit'] })
   if (result.error) throw result.error
-  if (result.status !== 0) throw Error('Build failed. Run npm run build for details.')
-  for (const name of ['Slop.exe', 'SlopVision.exe']) {
+  if (result.status !== 0) throw Error('Build failed. Run npm run build' + (mac ? ':mac' : '') + ' for details.')
+  for (const name of binaries) {
     const stat = lstatSync(join(source, 'scripts', name))
     if (!stat.isFile() || !stat.size) throw Error('Missing build output ' + name)
   }
@@ -57,7 +61,7 @@ function stage(target, skill) {
   const files = ['SKILL.md']
   if (!skill) {
     groups.push(['scripts', '.mjs'], ['routines', '.json'])
-    files.push('scripts/Slop.exe', 'scripts/SlopVision.exe', 'LICENSE')
+    files.push(...binaries.map(name => 'scripts/' + name), 'LICENSE')
   }
   for (const [folder, ext] of groups) {
     for (const file of readdirSync(join(source, folder))) {
@@ -146,7 +150,7 @@ function apply(state, names, uninstall, removeRuntime) {
   for (const name of names) {
     const record = state.clients[name] ??= {}
     edits.push(planConfig(name, record, uninstall))
-    if (name !== 'cursor') folders.push([name, join(home, clients[name].dir, 'skills', 'slop'), record])
+    if (name !== 'cursor') folders.push([name, join(home, clients[name].dir, 'skills', 'nassimdive'), record])
     if (uninstall) delete state.clients[name]
     else record.installed = true
   }
@@ -209,22 +213,22 @@ function main() {
   }
   if (dry) console.log('Dry run — no builds, backups or file changes.')
   else {
-    if (process.platform !== 'win32' || process.arch !== 'x64') throw Error('Use 64-bit Node.js on Windows x64.')
+    if (!mac && (process.platform !== 'win32' || process.arch !== 'x64')) throw Error('Use 64-bit Node.js on Windows x64, or macOS 14 or later.')
     apply(state, names, uninstall, removeRuntime)
   }
-  if (!uninstall) console.log((dry ? 'Would build and install' : 'Built and installed') + ' Slop.exe and SlopVision.exe in ~/.slopdive/runtime')
+  if (!uninstall) console.log((dry ? 'Would build and install' : 'Built and installed') + ' ' + binaries.join(' and ') + ' in ~/.nassimdive/runtime')
   if (removeRuntime) console.log((dry ? 'Would remove' : 'Removed') + ' the managed runtime.')
   for (const name of names) {
     const client = clients[name]
     console.log((dry ? (uninstall ? 'Would remove' : 'Would install') : (uninstall ? 'Removed' : 'Installed')) +
-      ' ' + name + ' — ~/' + client.config + (name === 'cursor' ? '' : ' + ~/' + client.dir + '/skills/slop'))
+      ' ' + name + ' — ~/' + client.config + (name === 'cursor' ? '' : ' + ~/' + client.dir + '/skills/nassimdive'))
   }
   if (!names.length && !uninstall) console.log('No supported clients detected. Use --clients or the JSON below.')
   if (names.length) console.log((dry ? 'After changes, restart' : 'Restart') + ' your clients. T3 Code picks up MCP servers from its configured providers.')
-  if (!uninstall) console.log('Other MCP clients\n{\n  "mcpServers": {\n    "slop": ' + JSON.stringify(server) + '\n  }\n}')
+  if (!uninstall) console.log('Other MCP clients\n{\n  "mcpServers": {\n    "nassimdive": ' + JSON.stringify(server) + '\n  }\n}')
 }
 
 try { main() } catch (error) {
-  console.error('SlopDive: ' + error.message)
+  console.error('Nassimdive: ' + error.message)
   process.exitCode = 1
 }

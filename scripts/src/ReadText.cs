@@ -10,7 +10,7 @@ using Windows.Graphics.Imaging;
 using Windows.Media.Ocr;
 using Map = System.Collections.Generic.Dictionary<string,object>;
 
-namespace Slop
+namespace Nassimdive
 {
     // The engine lives only in the armed helper. Pixels go directly into WinRT memory.
     internal static class ReadText

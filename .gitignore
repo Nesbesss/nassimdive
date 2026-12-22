@@ -27,3 +27,6 @@ OPTIMIZATION_PLAN.md
 .DS_Store
 Thumbs.db
 desktop.ini
+scripts/nassimdive-mac
+scripts/nassimdive-mac.tmp
+tests/.mac-engine.generated.mjs

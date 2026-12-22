@@ -848,7 +848,7 @@ export async function locateOnFrame(shot,goal,cancel,request=fetch) {
       ]
       const r=await request(root+'/v1/chat/completions',{...opts,method:'POST',
         headers:{'content-type':'application/json'},body:JSON.stringify({
-          model:'slop-task',messages:[{role:'user',content}],temperature:0,max_tokens:16,
+          model:'nassimdive-task',messages:[{role:'user',content}],temperature:0,max_tokens:16,
           grammar:'root ::= "none" | [0-9]{1,4} "," [0-9]{1,4}',chat_template_kwargs:{enable_thinking:false}
         })})
       if(!r.ok) return reply({status:'unavailable'})

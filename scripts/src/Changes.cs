@@ -5,7 +5,7 @@ using System.Drawing;
 using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
 
-namespace Slop
+namespace Nassimdive
 {
     // Sample the same grid on each poll. Only coarse tile signatures survive a capture.
     internal sealed class Changes

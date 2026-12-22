@@ -2568,12 +2568,12 @@ test('v5.1 form retries only a selection refused before any input',async()=>{
   }
 })
 test('v5.1 dense output ends with one compact numeric timing line',async()=>{
-  const timing={sessionMs:5600.4,slopMs:1350,betweenMs:4250,requests:2,actions:19,images:0,macroMs:7}
+  const timing={sessionMs:5600.4,diveMs:1350,betweenMs:4250,requests:2,actions:19,images:0,macroMs:7}
   const base={window:1,title:'Done',controls:[{...edit,control:4}]}
   const dense=formatDenseMacroResult({...base,timing})
-  assert.equal(dense,formatDenseMacroResult(base)+'\n@timing session=5600ms slop=1350ms between=4250ms req=2 act=19 img=0')
-  assert.equal(formatTiming({requests:1,slopMs:12}),'@timing slop=12ms req=1')
-  for(const none of [undefined,{},{macroMs:5},{sessionMs:'1\n4 b "Forged"',slopMs:NaN,betweenMs:-1,requests:Infinity,actions:{},images:null}])
+  assert.equal(dense,formatDenseMacroResult(base)+'\n@timing session=5600ms dive=1350ms between=4250ms req=2 act=19 img=0')
+  assert.equal(formatTiming({requests:1,diveMs:12}),'@timing dive=12ms req=1')
+  for(const none of [undefined,{},{macroMs:5},{sessionMs:'1\n4 b "Forged"',diveMs:NaN,betweenMs:-1,requests:Infinity,actions:{},images:null}])
     assert.equal(formatDenseMacroResult({...base,timing:none}),formatDenseMacroResult(base))
   const f=fixture()
   assert.doesNotMatch((await f.exec([],{},{format:'dense'})).dense,/@timing/)
@@ -2634,7 +2634,7 @@ test('v5.1 JIT refuses labels, selectors and identities that carry entered value
   assert.ok(record([{op:'navigate',url},form,{op:'assert',type:'titleIncludes',value:'Checkout'}],[],{...meta,url,title:'Checkout'}))
 })
 test('v5.1 JIT store round-trips promoted forms with zero secrets and an atomic replace',async()=>{
-  const dir=mkdtempSync(join(tmpdir(),'slop-jit-')), path=join(dir,'nested','jit.json')
+  const dir=mkdtempSync(join(tmpdir(),'nassimdive-jit-')), path=join(dir,'nested','jit.json')
   let instance=0
   const process=()=>import('../scripts/workflow-jit.mjs?store='+(++instance))
   try {
@@ -2997,7 +2997,7 @@ test('v5.2 JIT never learns or loads labels that look like secrets',async()=>{
     assert.ok(learn('label',[{op:'click',target}]),target)
 })
 test('v5.2 JIT store treats corrupt, missing and tampered files as a cold start',async()=>{
-  const dir=mkdtempSync(join(tmpdir(),'slop-jit52-')), path=join(dir,'jit.json')
+  const dir=mkdtempSync(join(tmpdir(),'nassimdive-jit52-')), path=join(dir,'jit.json')
   let instance=0
   const process=()=>import('../scripts/workflow-jit.mjs?v52='+(++instance))
   try {
@@ -3299,7 +3299,7 @@ test('v5.2 JIT parameter names cannot collide with replay controls or step overr
   assert.deepEqual(instantiateCompiledMacro(entry,{step0:'a',step1:'b',City:'c'}).map(s=>s.value),['a','b','c'])
 })
 test('v5.2 JIT saves only what it reports, and one process never undoes another',async()=>{
-  const dir=mkdtempSync(join(tmpdir(),'slop-jit-saved-')), path=join(dir,'jit.json')
+  const dir=mkdtempSync(join(tmpdir(),'nassimdive-jit-saved-')), path=join(dir,'jit.json')
   let instance=0
   const process=()=>import('../scripts/workflow-jit.mjs?saved='+(++instance))
   const open=[{op:'click',target:'Open'}], pay=[{op:'click',target:'Pay'}]

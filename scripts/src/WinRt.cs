@@ -3,7 +3,7 @@ using System.Threading.Tasks;
 using Windows.Foundation;
 using Windows.Storage.Streams;
 
-namespace Slop
+namespace Nassimdive
 {
     // The .NET Framework extension methods depend on the SDK's combined
     // Windows.winmd. Use the WinRT interfaces shipped with Windows directly.

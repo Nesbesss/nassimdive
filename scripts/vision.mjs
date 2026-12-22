@@ -1,7 +1,7 @@
 import {execFile,spawn} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
 
-const helper=fileURLToPath(new URL('./SlopVision.exe',import.meta.url))
+const helper=fileURLToPath(new URL('./NassimdiveVision.exe',import.meta.url))
 const dimension=n=>Number.isInteger(n) && n>=16 && n<=4096
 const maxBytes=7_000_000 // Capture.cs JPEG limit
 const maxReply=1024*1024

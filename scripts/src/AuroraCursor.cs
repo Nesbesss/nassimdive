@@ -6,7 +6,7 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows.Forms;
 
-namespace Slop
+namespace Nassimdive
 {
     // Obsidian pointers with a glowing aurora edge. Windows draws them itself, so
     // they move with no added lag. They are a system-wide setting: replace them
@@ -200,8 +200,8 @@ namespace Slop
         internal static void Open() { lock (Gate) closed = false; }
 
         // ---- The guard process ----
-        // It outlives Slop by design. A short-lived middle process starts it, so
-        // "taskkill /T" on Slop cannot find it as a descendant either.
+        // It outlives Nassimdive by design. A short-lived middle process starts it, so
+        // "taskkill /T" on Nassimdive cannot find it as a descendant either.
         internal static int RunGuard(string[] args)
         {
             int pid;
@@ -236,7 +236,7 @@ namespace Slop
             {
                 int pid;
                 using (var self = Process.GetCurrentProcess()) pid = self.Id;
-                string name = @"Local\Slop.Cursor." + pid + "." + Guid.NewGuid().ToString("N");
+                string name = @"Local\Nassimdive.Cursor." + pid + "." + Guid.NewGuid().ToString("N");
                 alive = new Mutex(false, name + ".alive");
                 ready = new EventWaitHandle(false, EventResetMode.ManualReset, name + ".ready");
                 started = Launch("--cursor-guard " + pid + " " + name);
@@ -262,7 +262,7 @@ namespace Slop
             using (var self = Process.GetCurrentProcess()) exe = self.MainModule.FileName;
             var start = new StartupInfo { size = Marshal.SizeOf(typeof(StartupInfo)) };
             ProcessInfo made;
-            // Inherit nothing: a guard holding Slop's pipes would delay its host's end-of-file.
+            // Inherit nothing: a guard holding Nassimdive's pipes would delay its host's end-of-file.
             // Leave the job when it allows that (0x01000000), or a closing job takes the guard too.
             foreach (uint flags in new uint[] { 0x09000000, 0x08000000 })
             {
@@ -328,7 +328,7 @@ namespace Slop
             if (!has) { has = true; x = px; y = py; traces.Add(new Trace { X = x, Y = y, Born = t }); return; }
             float dx = px - x, dy = py - y, l = (float)Math.Sqrt(dx * dx + dy * dy);
             if (l < .35f) return;
-            // Slop places the pointer in one step. Lay the curtain along the way as
+            // Nassimdive places the pointer in one step. Lay the curtain along the way as
             // if it had been swept, so it dissolves from the start towards the target.
             int n = Math.Max(1, (int)Math.Ceiling(l / (14 * css)));
             double sweep = n < 5 ? 0 : Math.Min(.42, l / (3200 * css));
@@ -461,7 +461,7 @@ namespace Slop
         Thread thread;
         internal bool Hidden { get; private set; } // from capture
 
-        // Called right after Slop's own button press reaches Windows.
+        // Called right after Nassimdive's own button press reaches Windows.
         internal static void NoteClick()
         {
             AuroraTrail trail = Volatile.Read(ref live);
@@ -476,7 +476,7 @@ namespace Slop
         {
             Hidden = hide;
             AuroraCursors.Open();
-            thread = new Thread(Loop) { IsBackground = true, Name = "Slop pointer aurora" };
+            thread = new Thread(Loop) { IsBackground = true, Name = "Nassimdive pointer aurora" };
             thread.Start();
             opened.WaitOne(1500);
             return Hidden;

@@ -12,7 +12,7 @@ using System.Threading;
 using System.Windows.Forms;
 using Map = System.Collections.Generic.Dictionary<string,object>;
 
-namespace Slop
+namespace Nassimdive
 {
     // The STA owns the payload once started. Timeout closes the write gate
     // even if a guard, WinForms or the clipboard owner has blocked the STA.
@@ -63,7 +63,7 @@ namespace Slop
                         }
                     }
                     catch(Exception ex) { failure=ex; }
-                }) { IsBackground=true, Name="Slop clipboard" };
+                }) { IsBackground=true, Name="Nassimdive clipboard" };
                 worker.SetApartmentState(ApartmentState.STA);
                 worker.Start();
             }
@@ -647,7 +647,7 @@ namespace Slop
             using(var png=new MemoryStream())
             {
                 full.Save(png,ImageFormat.Png);
-                var folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Slop","Captures");
+                var folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Nassimdive","Captures");
                 Directory.CreateDirectory(folder);
                 string path=Path.Combine(folder,Guid.NewGuid().ToString("N")+".png");
                 RequireForeground(area);

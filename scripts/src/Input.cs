@@ -4,7 +4,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Threading;
 
-namespace Slop
+namespace Nassimdive
 {
     internal static class Input
     {
@@ -471,7 +471,7 @@ namespace Slop
         internal static void Stroke(System.Drawing.Point[] path,Action check,Func<int,int,bool> isStopPoint)
         {
             check();
-            Slop.Desktop.CheckInputLevel(path[0]);
+            Nassimdive.Desktop.CheckInputLevel(path[0]);
             var desktop=new Desktop(isStopPoint);
             var moves=new Event[path.Length];
             for(int i=0;i<path.Length;i++) moves[i]=desktop.Move(path[i].X,path[i].Y);
@@ -494,7 +494,7 @@ namespace Slop
         {
             check();
             string op = Opt.Str(action, "op");
-            if(op=="key" || op=="text" || op=="moveRel") Slop.Desktop.CheckInputLevel(null);
+            if(op=="key" || op=="text" || op=="moveRel") Nassimdive.Desktop.CheckInputLevel(null);
             if (op == "text") { Type(Opt.Str(action, "text"), check, null, dispatching); return; }
             if (op == "moveRel")
             {
@@ -535,7 +535,7 @@ namespace Slop
             int y = Opt.Num(action, "y", Int32.MinValue, Int32.MaxValue);
             var desktop = new Desktop(isStopPoint);
             Event origin = desktop.Move(x, y);
-            if(op!="move") Slop.Desktop.CheckInputLevel(new System.Drawing.Point(x,y));
+            if(op!="move") Nassimdive.Desktop.CheckInputLevel(new System.Drawing.Point(x,y));
             var down = Chord(Opt.Str(action, "modifiers", ""), false);
             int count = 1, duration = 0;
             Event[] path = null;

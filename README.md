@@ -1,112 +1,118 @@
-# SlopDive v5.2.0
+# Nassimdive
 
-SlopDive gives Claude Code, Codex, Antigravity, T3 Code, Cursor, and other MCP assistants fast, reliable control of your Windows desktop. Ask your AI to fill out a form, move between apps, or check what changed, and watch it work.
+Nassimdive lets Claude Code, Codex, Cursor, T3 Code and other MCP assistants use the apps on your Mac or Windows PC, fast. Ask your AI to fill in a form, click through an app or check what changed, and watch it work.
 
-![Boreal Veil’s glowing cursor trail and the Stop button at the top of the screen](assets/boreal-veil-showcase.png)
+![The Nassimdive overlay: a black island around the notch says "Filling in Street address" next to a red Stop button, and the fields being filled light up](assets/overlay.png)
 
-## How it works
+*The overlay, drawn by its own code over the benchmark page.*
 
-- **Reads buttons and fields directly.** Windows UI Automation tells SlopDive what's on screen without a screenshot for every click.
-- **Does several things in one go.** Your AI can fill a whole form in one request instead of going back and forth for each field.
-- **Works with pixels too.** For canvases, games, and apps without standard buttons, your AI can turn on automatic visual fallback or use `reflex` to track fast-moving targets.
+## Why it is fast
 
-## Built for real desktops
+- **It reads controls, not pictures.** Buttons, fields and text come straight from the system's accessibility data, so most jobs need no screenshot.
+- **It does many steps in one call.** Your AI sends the whole form at once instead of waiting for a reply after every click.
+- **It tracks moving things by itself.** `reflex` finds a colour and clicks it on your computer, without asking the AI each time.
 
-- A translucent aurora called **Boreal Veil** and a glowing black cursor stay visible while the AI has control. They disappear when it lets go.
-- Press **Esc** or click **Stop** to take control back immediately.
-- SlopDive automatically hides recognized passwords, card numbers, and CVCs in text results.
-- A separate helper restores your normal cursor if SlopDive crashes.
+## How fast
 
-## Benchmarks
+Measured on one Mac (M1 Pro, macOS 27.0, Google Chrome) against [cua-driver](https://github.com/trycua/cua), on the test pages in [`tests/bench`](tests/bench). The times are for the tools alone, without an AI model. Nassimdive's are medians of 5 runs, all without a miss.
 
-Same Windows PC, same 20-action Dispatch app (form, dropdowns, toggles, ticket approval, and 4 moving canvas targets), and the **exact same AI model** (`gpt-6.3-astra` Low). Both scored **20/20** with **0 misses**.
+| Job | Nassimdive | cua-driver, browser tools | cua-driver, batched desktop tools |
+| --- | --- | --- | --- |
+| Fill and save a form, 15 actions | **1.06 s** | 1.94 s | 7.37 s (5.03 s with its waits turned off) |
+| Hit 4 moving targets | **0.54 s** | 1.00 s | 12.0 s, with misses |
+| Hit 30 targets | **1.43 s** | 4.7 s | 44.6 s |
 
-| Metric | SlopDive v5.2.0 | Codex Computer Use |
-| --- | --- | --- |
-| **On-screen time (20 actions)** | **9.55 s** (**9.3× faster**) | 88.77 s |
-| **Total wall time** | **22.01 s** (**5.2× faster**) | 114.23 s |
-| **Tool calls** | **4** | 34 |
-| **Screenshots sent** | **0** | 20 |
-| **4 moving canvas targets** | **0.28 s** (0 misses) | Multi-turn vision |
+With an AI model in charge (Claude Sonnet 5.6, low effort, the same plain-language request for a 20-action job):
 
-![Dispatch benchmark comparison chart: SlopDive v5.2.0 finishes 20 actions in 9.55 seconds vs 88.77 seconds for Codex Computer Use](assets/command-center-times.png)
+| | Nassimdive with its skill | Nassimdive | cua-driver |
+| --- | --- | --- | --- |
+| Finished correctly | 3 of 3 runs | 3 of 3 runs | 0 of 2 runs |
+| Median time, from request to answer | **9.0 s** | 12.4 s | stopped at the 240 s limit |
+| Tool calls | 3 | 3 to 5 | 18 to 40 |
 
-| SlopDive v5.2.0 (`09.54s` · 20/20) | Codex Computer Use (`88.77s` · 20/20) |
-| :---: | :---: |
-| ![SlopDive v5.2.0 completed Dispatch in 9.54 seconds](assets/command-center-slopdive.png) | ![Codex Computer Use completed Dispatch in 88.77 seconds](assets/command-center-codex.png) |
+Both cua-driver runs did the form and the approvals, and got stuck on the moving target. These are small samples, and cua-driver ran without a skill of its own.
 
-### Aim Trainer · 30 Moving Targets (Same Seed `309288832`)
+**What you give up:** Nassimdive uses your real pointer and brings the app to the front, so you can't use the computer while it works. cua-driver works in the background by default. If you need that, use cua-driver.
 
-Both hit **30/30** with **100% accuracy**:
+## Install
 
-| Metric | SlopDive v5.2.0 (`reflex`) | Codex Computer Use |
-| --- | --- | --- |
-| **Active time (Hit 1 → Hit 30)** | **1.45 s** (**61.4× faster**) | 88.97 s |
-| **Average reaction per target** | **50.0 ms** (`20.0 /s`) | 3,068.1 ms (`0.33 /s`) |
-| **Tool calls / Screenshots** | **1 call / 0 screenshots** | 62 calls / 31 screenshots |
+You need [Node.js](https://nodejs.org) 22 or newer.
 
-![Aim Trainer side-by-side: SlopDive v5.2.0 finishes 30/30 in 1.449s vs 88.974s for Codex Computer Use](assets/aim-trainer-head2head.png)
-
-In standalone runs on this same PC, SlopDive also cleared a 24-check multi-section Checkout (`24/24` in **25–36 s**).
-
-## Models & subscriptions (BYOK)
-
-SlopDive runs **100% locally** as a Windows MCP server — no SlopDive account, cloud relay, or extra subscription. Use **your own API key (BYOK)** or **any AI subscription you already have** (Claude Pro/Max, ChatGPT Plus/Pro, Cursor, Gemini, Antigravity, T3 Code, etc.).
-
-- **Best overall (speed + reliability):** **Claude Sonnet 5.6 / 5.5 (Low)** and **GPT-6.3 Astra (Low)** / **GPT-6.2 Sol (Low)** — fastest turn times, clean action batching, and rock-solid UIA accuracy.
-- **Heavy visual / non-UIA apps** (creative suites, canvases, games): **Claude Opus 5.6**, **Gemini Neon**, or **Gemini Helium (High)** — strongest pixel grounding when screenshots are needed.
-- **Speed tip:** Keep reasoning effort on **Low** for everyday UI tasks. SlopDive verifies actions locally, so extra thinking mostly adds wait time.
-- **Budget & local models:** Works with **DeepSeek V4.1 Flash** and local tool-calling models too (tested down to 9B local VLMs), though frontier models make fewer missteps on long multi-step workflows.
-
-## 1-command install
-
-Use **Windows 10 or 11 (x64)** and **Node.js 22 or newer (x64)**. Open PowerShell and run:
-
-```powershell
-git clone https://github.com/consistentlyimpressive-cloud/slopdive.git
-node .\slopdive\install.mjs
+```sh
+git clone https://github.com/Nesbesss/nassimdive.git
+cd nassimdive
+node install.mjs --dry-run   # shows what would change
+node install.mjs
 ```
 
-No Git? Download and unzip this repository from **Code → Download ZIP**, open PowerShell in its folder, and run `node install.mjs` (or `powershell -ExecutionPolicy Bypass -File install.ps1`).
+The installer builds the helper on your computer, connects Claude Code, Codex, Antigravity and Cursor if it finds them, and adds the [agent skill](SKILL.md) to all of them except Cursor. T3 Code uses the servers of the Claude Code, Codex or Antigravity provider you picked. It backs up every settings file it changes.
 
-Windows builds both helpers locally. The installer backs up changed settings and connects **Claude Code, Codex, Antigravity, and Cursor** when it finds them. **T3 Code** automatically picks up the MCP servers of the Claude Code, Codex, or Antigravity provider you use.
+Restart your AI app and try: **"Use Nassimdive to open Calculator and work out 12 × 3."**
 
-Restart your app and try **“Use SlopDive to open Notepad, type Hello, and give control back to me.”**
+### Mac
+
+- macOS 14 or later. If you have no Swift compiler, run `xcode-select --install` first.
+- The app that runs your AI (your terminal, T3 Code, Claude or Cursor) needs **Accessibility** and **Screen & System Audio Recording** in System Settings → Privacy & Security. `scripts/nassimdive-mac --check` shows what is missing.
+
+### Windows
+
+- Windows 10 or 11, x64. Run the same commands in PowerShell.
+- The Windows code comes from SlopDive. The rename to Nassimdive has not been tried on a Windows PC yet.
 
 <details>
-<summary>Preview, choose apps, or uninstall</summary>
+<summary>Choose apps, uninstall, or connect another MCP app</summary>
 
-```powershell
-node install.mjs --dry-run
+```sh
 node install.mjs --clients claude,codex
 node install.mjs --clients all
 node install.mjs --uninstall
 ```
 
-The default is `--clients auto`. Use `all` to set up all four clients, even ones you haven't opened yet. Uninstall removes the managed files and restores earlier launch settings. Keep the timestamped backups beside your config files until then.
+Uninstalling removes the installed files and restores your earlier settings.
 
-</details>
-
-<details>
-<summary>Other MCP apps</summary>
-
-Run the installer and paste the JSON it prints into your app's MCP settings. If you use this example, replace `HOME` with your full Windows home folder, using forward slashes.
+For another MCP app, add this to its settings. Replace `HOME` with your home folder.
 
 ```json
 {
   "mcpServers": {
-    "slop": { "command": "node",
-      "args": ["HOME/.slopdive/runtime/scripts/mcp.mjs"] }
+    "nassimdive": { "command": "node", "args": ["HOME/.nassimdive/runtime/scripts/mcp.mjs"] }
   }
 }
 ```
 
 </details>
 
-## Safety & controls
+## You stay in charge
 
-**Esc** or **Stop** ends control immediately. Stay nearby and check before sending, paying, or deleting. Screenshots can still contain private information.
+- While the AI has control, the edge of your screen glows and an island around the notch says what it is doing. It never shows the text being typed.
+- **Press Esc or click Stop** to take over. Input ends at once.
+- Recognised passwords, card numbers and security codes are hidden from the AI's text results. Screenshots can still show private things.
+- Stay nearby, and check before it sends, pays or deletes something.
 
-For OBS or a demo, set `SLOP_SHOW_OVERLAY_IN_RECORDINGS=1` before starting your AI app to include the aurora in recordings.
+Set `NASSIMDIVE_SHOW_OVERLAY_IN_RECORDINGS=1` before you start your AI app if you want the overlay to show up in recordings.
 
-[Usage guide](SKILL.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT license](LICENSE)
+## For agents
+
+[SKILL.md](SKILL.md) teaches an AI agent to use Nassimdive well: when to use it, how to put a job into one call, how to read replies, and what to do when something fails. A test checks that every example in it is valid.
+
+## What works on a Mac
+
+Tested by hand with Google Chrome, TextEdit and Calculator, on one Mac with Stage Manager on.
+
+- **Works:** named clicks, forms, dropdowns, checkboxes, typing, shortcuts, file dialogs, screenshots, finding things by colour, moving targets, Esc and Stop.
+- **Written but not yet tried in real apps:** background `activate`, finding text in images, dragging, scrolling, Safari, Edge, Electron apps, Intel Macs and several displays.
+- **Not available:** the live video stream, the local vision model, and the low-level actions `picker`, `menu`, `mark`, `peek`, `observe`, `controls`, `use`, `open`, `look` and `sequence`. They are refused before anything happens.
+
+## Development
+
+```sh
+npm run build:mac
+npm run test:mac
+npm test            # on Windows
+```
+
+[Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+
+## Credits
+
+Nassimdive is based on [SlopDive](https://github.com/consistentlyimpressive-cloud/slopdive) by consistentlyimpressive-cloud, which made the macro engine and the Windows version. The Mac version, the new overlay, the benchmarks and the agent skill were added here. [MIT license](LICENSE).

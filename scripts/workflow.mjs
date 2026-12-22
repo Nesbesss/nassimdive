@@ -823,8 +823,8 @@ export async function runWorkflow(spec,deps){
   const stream=typeof deps.completeStream==='function'?deps.completeStream.bind(deps)
     :typeof client?.completeStream==='function'?client.completeStream.bind(client):null
   // Explicit opt-in also supports legacy infer wrappers that route stream:true.
-  const enabled=process.env.SLOP_FARA_KV_STREAM!=='0' && deps.kvStream!==false &&
-    (stream || deps.kvStream===true || process.env.SLOP_FARA_KV_STREAM==='1')
+  const enabled=process.env.NASSIMDIVE_FARA_KV_STREAM!=='0' && deps.kvStream!==false &&
+    (stream || deps.kvStream===true || process.env.NASSIMDIVE_FARA_KV_STREAM==='1')
   let session=enabled?createWorkflowSession({id_slot:deps.id_slot}):null
   let promptMs=0,decodeMs=0
   const visited=new Set(),recordedSteps=[]
@@ -926,7 +926,7 @@ export async function runWorkflow(spec,deps){
   const searchGoal=/\bsearch\b/i.test(goal)
   async function observe(){
     return call('scan','driverMs',async ctx=>{
-      // Serialize native scan and capture: Slop.exe permits one in-flight batch at a time.
+      // Serialize native scan and capture: Nassimdive.exe permits one in-flight batch at a time.
       const delays=[80,150,250]
       let retries=0,blankUntil
       while(true){

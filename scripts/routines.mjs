@@ -6,7 +6,7 @@ import {setTimeout as pause} from 'node:timers/promises'
 import {compileObjective,executeObjective} from './objective.mjs'
 
 const builtins=fileURLToPath(new URL('../routines/',import.meta.url))
-const profile=()=>join(process.env.USERPROFILE || homedir(),'.slop')
+const profile=()=>join(process.env.USERPROFILE || homedir(),'.nassimdive')
 const users=()=>join(profile(),'routines')
 const namePattern='^[a-zA-Z][a-zA-Z0-9_-]*(?:\\.[a-zA-Z0-9_-]+)*$'
 const nameRE=new RegExp(namePattern)

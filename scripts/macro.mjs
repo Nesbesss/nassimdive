@@ -9,6 +9,7 @@ import {privateField,redactCodes} from './web-surface.mjs'
 import {actionSchema,Controller,validate as validateActions} from './controller.mjs'
 
 import {isCommit as commit,commitsGuarded,jitHit} from './workflow-jit.mjs'
+import {mac,mod,documentEnd,closeKeys,localPath,isDialog,aliases,launchNames as launchList} from './platform.mjs'
 
 const now = () => performance.now()
 function requireThat(condition,message) { if (!condition) throw Error(message) }
@@ -97,7 +98,7 @@ const operations={
   select:{...selector,option:optionLabel,value:optionLabel,ms},
   local:{goal:{...label,maxLength:3000},maxTurns:{...id,maximum:30},vision:bool,files:{type:'array',items:label,maxItems:16}},
   filePick:{files:{type:'array',items:label,minItems:1},path:label,trigger:label,ms},
-  waitFor:{...selector,title:label,untilText:label,absent:bool,ms},
+  waitFor:{...selector,title:label,untilText:label,text:label,absent:bool,ms},
   key:{hold,...selector,keys:label,key:label,value:label},
   scrollIntoView:selector,
   scroll:{direction:{...str,enum:['up','down','left','right']},amount:{...id,maximum:1000},dx:ticks,dy:ticks,times:{...id,maximum:20}},
@@ -116,7 +117,7 @@ const required={fillForm:['fields'],extract:['target','into'],open:['app'],launc
 const targets=['name','target','control']
 const groups={click:[[...targets,'frame','intent','visual']],hover:[targets],fill:[targets,['value','text']],toggle:[targets,['desired','on','checked']],
   scrollIntoView:[targets],scroll:[['direction','dx','dy']],
-  key:[['keys','key','value']],select:[targets,['option','value']],filePick:[['files','path']],waitFor:[[...targets,'role','type','title','untilText']],findVisual:[['text','color','icon']]}
+  key:[['keys','key','value']],select:[targets,['option','value']],filePick:[['files','path']],waitFor:[[...targets,'role','type','title','untilText','text']],findVisual:[['text','color','icon']]}
 const condition=object(check,['type','value'])
 const variants=Object.entries(operations).map(([op,fields])=>{
   const variant=object({op:{...str,enum:[op]},when:{anyOf:[condition,object({check:condition},['check'])]},repeat:object({max:{...id,maximum:40},until:condition},['max','until']),...fields},['op',...(required[op]??[])])
@@ -339,7 +340,8 @@ function compileStep(s,i) {
     catch(e) { invalid(path+(e.message.includes('files')?'.files':'.goal'),e.message,'INVALID_WORKFLOW') }
     return s
   }
-  const target=alias('target','name','untilText')??s.intent, role=alias('role','type')
+  // Models often name the expected text of a wait "text".
+  const target=(s.op==='waitFor'?alias('target','name','untilText','text'):alias('target','name','untilText'))??s.intent, role=alias('role','type')
   if(s.visualFallback) {
     const text=s.target??s.name
     check(typeof text==='string' && !s.control && !s.visual,'visualFallback','Visual fallback needs one target or name label')
@@ -347,14 +349,14 @@ function compileStep(s,i) {
     try { validateActions([{op:'findVisual',window:1,text,unique:true}]) } catch(e) { invalid(path+'.target',e.message,'INVALID_STEP') }
   }
   const value=alias('value','text'), desired=alias('desired','on','checked')
-  const keys=s.op==='paste' && value===undefined?'ctrl+v':s.op==='key'?alias('keys','key','value'):undefined
+  const keys=s.op==='paste' && value===undefined?mod+'+v':s.op==='key'?alias('keys','key','value'):undefined
   const option=s.op==='select'?alias('option','value'):undefined
   if(s.count && 'double' in s) check(s.count===(s.double?2:1),'count','Conflicting count and double')
   if(['key','type','paste'].includes(s.op) && !target && !s.control)
     check(!role && !('exact' in s),'target','Selector modifiers require a target, name or control')
   if(s.op==='key') {
     try { chord(keys,true) }
-    catch(e) { invalid(path+'.'+('keys' in s?'keys':'key' in s?'key':'value'),e.message,'INVALID_KEY','Use one chord without spaces, such as ctrl+v') }
+    catch(e) { invalid(path+'.'+('keys' in s?'keys':'key' in s?'key':'value'),e.message,'INVALID_KEY','Use one chord without spaces, such as '+mod+'+v') }
   }
   if(s.op==='paste' && value!==undefined) {
     try { validateActions([{op:'pasteText',window:1,text:value}]) }
@@ -382,8 +384,7 @@ function compileStep(s,i) {
   check(!s.path || !s.files || (s.files.length===1 && s.files[0]===s.path),'path','Conflicting files and path')
   const files=s.op==='filePick' ? s.files??[s.path] : s.files
   if(files) {
-    check(files.every(f=>f && f.length<=1000 && /^[a-z]:[\\/]/i.test(f) &&
-      !/["*?<>|\x00-\x1f\x7f-\x9f:\ud800-\udfff]/u.test(f.slice(2)) && !/[\\/. ]$/.test(f)),'files','Expected absolute local file paths')
+    check(files.every(localPath),'files','Expected absolute local file paths')
     check(JSON.stringify(files.map(f=>'"'+f+'"').join(' ')).length<=239500,'files','Batch too large')
   }
   return {...s,target,role,value,desired,keys,option,files}
@@ -459,7 +460,7 @@ const writableDocument=(c,win)=>c.type==='Document' && !c.readOnly &&
   (c.writable===true || (/^notepad(?:\.exe)?$/i.test(win.app) && c.writable!==false))
 const field=(c,win)=>['edit','combobox'].includes(role(c.type)) || writableDocument(c,win)
 const editable=(c,win)=>field(c,win) && !c.readOnly && c.writable!==false
-const addressBar=c=>c.type==='Edit' && /^(?:address and search bar|address bar|search or enter (?:an |web )?address|search with .{1,40} or enter address)$/i.test(norm(c.name))
+const addressBar=c=>c.type==='Edit' && /^(?:address and search bar|address bar|smart search field|search or enter (?:an |web )?address|search or enter website name|search with .{1,40} or enter address)$/i.test(norm(c.name))
 const toolbarButton=/^(?:back|forward|reload|stop loading|new tab|search tabs|bookmark this tab|view site information|customize and control google chrome)$/i
 function pageContent(view) {
   // PageDocument can fall back to the browser window until the DOM appears.
@@ -561,13 +562,13 @@ const noDispatch=r=>r.completed===0 && !r.stopped && !r.displayReset && (!r.skip
 const unsupported=/^(?:unsupported|not supported|unknown (?:action|op)(?: at index \d+)?)\.?$/i
 const windowUnavailable=/^Window unavailable\b/i
 const focusTransition=/^(?:Window identity or focus changed|(?:Window )?focus (?:or popup changed|changed|failed)|Windows did not switch focus|Popup (?:focus )?changed|Unstable UI|Owned popup opened)\b/i
-const appName=name=>norm(name).replace(/\.exe$/,'')
-const appAliases=new Map([['calculator','calc'],['calculatorapp','calc'],['edge','msedge'],
-  ['microsoft edge','msedge'],['google chrome','chrome'],['file explorer','explorer']])
-const launchNames=new Map([['calc','calc.exe'],['msedge','msedge.exe'],['chrome','chrome.exe'],
-  ['explorer','explorer.exe'],['notepad','notepad.exe']])
+const appName=name=>norm(name).replace(mac?/\.app$/:/\.exe$/,'')
+const appAliases=new Map(aliases)
+const launchNames=new Map(launchList)
 const canonical=name=>appAliases.get(appName(name))??appName(name)
 const processName=w=>canonical(appName(w.app)==='applicationframehost'?w.contentApp:w.app??w.contentApp)
+// A Mac app can show one name and have another on disk, such as Code and Visual Studio Code.
+const isApp=(w,app)=>processName(w)===app || mac && !!w.bundle && canonical(w.bundle)===app
 
 // One active session per controller. A binding only breaks ties in a fresh window list.
 const sessionOwners=new WeakMap()
@@ -673,7 +674,7 @@ export async function executeMacro(controller, session, spec, options = {}) {
     return checked(r,1)
   }
   const scanOptions=(win,fresh=bypassMirror)=>({
-    ...(supportsScope && win.window===owner.window && win.className!=='#32770' && {scope:win.scope??spec.scope??'page'}),
+    ...(supportsScope && win.window===owner.window && !isDialog(win.className) && {scope:win.scope??spec.scope??'page'}),
     ...(!win.address && includeText && controller.supportsV43!==false && controller.supportsIncludeText!==false &&
       actionSchema.properties.includeText && {includeText:true}),
     ...(fresh && {fresh:true})
@@ -1138,10 +1139,10 @@ export async function executeMacro(controller, session, spec, options = {}) {
       'Multiline fill requires a verified multiline editor')
     // Documents may lack ValuePattern. File dialogs need keyboard change
     // notifications to commit the new filename even when SetValue succeeds.
-    if(c.type==='Document' || !multiline && /^notepad(?:\.exe)?$/i.test(win.app) || win.className==='#32770' || /^(save as|open)$/i.test(String(win.title || '').trim())) {
+    if(c.type==='Document' || !multiline && /^notepad(?:\.exe)?$/i.test(win.app) || isDialog(win.className) || /^(save as|open)$/i.test(String(win.title || '').trim())) {
       return clickBatch(win,c,target=>{
         const key=keys=>({op:'key',...target,keys})
-        const actions=append?[key('ctrl+end')]:[key('ctrl+a'),key('backspace')]
+        const actions=append?[key(documentEnd)]:[key(mod+'+a'),key('backspace')]
         for(const part of lf(text).split(/([\n\t])/)) {
           if(part==='\n' || part==='\t') actions.push(key(part==='\n'?'enter':'tab'))
           else if(part) actions.push({op:'text',...target,text:part})
@@ -1149,13 +1150,13 @@ export async function executeMacro(controller, session, spec, options = {}) {
         return actions
       },true)
     }
-    if(multiline || (!needsFocus && !append && !repair && (/^(chrome|msedge|firefox|brave|opera|vivaldi|chromium)(\.exe)?$/i.test(win.app) || text.length>12 && (legacy || displays(text).size===1)))) {
+    if(multiline || (!needsFocus && !append && !repair && (/^(chrome|msedge|firefox|brave|opera|vivaldi|chromium|safari|arc)(\.exe)?$/i.test(canonical(win.app)) || text.length>12 && (legacy || displays(text).size===1)))) {
       if(await trySetValue(win,c,multiline?lf(text):text,format)) return c
       requireThat(!multiline,'Multiline setValue unavailable')
     }
     return clickBatch(win,c,target=>{
       const key=keys=>({op:'key',...target,keys})
-      const actions=[key(append?'ctrl+end':'ctrl+a')]
+      const actions=[key(append?documentEnd:mod+'+a')]
       if(repair || (!text && !append)) actions.push(key('backspace'))
       if(text) actions.push({op:'text',...target,text})
       return actions
@@ -1466,13 +1467,13 @@ export async function executeMacro(controller, session, spec, options = {}) {
         const legacyTitles=!list.some(w=>w.app || w.contentApp)
         const popups=new Set(list.map(w=>w.popup?.window).filter(Boolean))
         return list.filter(w=>!w.popup && !popups.has(w.window) &&
-          (legacyTitles ? (s.pattern || norm(w.title).includes(appName(s.app))) : processName(w)===app) &&
+          (legacyTitles ? (s.pattern || norm(w.title).includes(appName(s.app))) : isApp(w,app)) &&
           (!s.pattern || s.pattern.test(w.title??'')))
       }
       if(s.op==='open') {
         found=uniqueWindow(matches(windows))
-        if(!found && windows.some(w=>processName(w)===app)) {
-          const existing=windows.filter(w=>processName(w)===app)
+        if(!found && windows.some(w=>isApp(w,app))) {
+          const existing=windows.filter(w=>isApp(w,app))
           out.popup=existing.find(w=>w.popup)?.popup
           out.candidates=existing.slice(0,10).map(({window,pid,app,title})=>({window,pid,app,title}))
           throw Error('No matching window for '+s.app+' with the requested title and no popup')
@@ -1488,7 +1489,7 @@ export async function executeMacro(controller, session, spec, options = {}) {
           const hits=matches(list)
           const fresh=hits.filter(w=>!windows.some(old=>old.window===w.window && old.pid===w.pid))
           if(fresh.length) return uniqueWindow(fresh)
-          if(hits.length===1 && hits[0].window===foreground && foreground!==before.foreground) return hits[0]
+          if(hits.length===1 && hits[0].window===foreground && (mac || foreground!==before.foreground)) return hits[0]
           if(!list.some(w=>w.app || w.contentApp) && pid) return uniqueWindow(hits.filter(w=>w.pid===pid))
         },s.ms??8000,'No matching window for '+s.app)
       }
@@ -1593,16 +1594,16 @@ export async function executeMacro(controller, session, spec, options = {}) {
     // with the focused control ID instead of relying on literal UIA readback.
     const target={window,control:bar.control}
     const key=keys=>({op:'key',...target,keys})
-    await run(key('ctrl+a'),key('backspace'),{op:'text',...target,text:url},key('delete'),key('enter'))
+    await run(key(mod+'+a'),key('backspace'),{op:'text',...target,text:url},key('delete'),key('enter'))
   }
   async function navigate(s) {
     const {window}=owner
     const beforeTitle=ui?.title??owner.title
     const contentKey=rows=>JSON.stringify(rows.map(c=>[c.type,c.name]))
     let observations=0
-    const beforeContent=contentKey(pageContent(ui))
+    const beforeContent=contentKey(pageContent(ui)),beforeDocument=ui?.document
     dirty=true
-    await run({op:'key',window,keys:s.newTab?'ctrl+t':'ctrl+l',...(beforeTitle && {title:beforeTitle})})
+    await run({op:'key',window,keys:mod+(s.newTab?'+t':'+l'),...(beforeTitle && {title:beforeTitle})})
     await delay(s.newTab?120:60,undefined,{signal})
     await submitAddress(s.url)
     // A window scope used to open the browser ends at navigation.
@@ -1623,7 +1624,8 @@ export async function executeMacro(controller, session, spec, options = {}) {
       if(!title || /^(?:new tab|loading)(?:\s*[-–—|]|\.{3}|…|$)/i.test(title)) return false
       const content=pageContent(view)
       // A same-title navigation can still replace the entire document.
-      return content.length>0 && (s.newTab && ++observations>=2 || !beforeTitle || view.title!==beforeTitle || contentKey(content)!==beforeContent)
+      return content.length>0 && (s.newTab && ++observations>=2 || !beforeTitle || view.title!==beforeTitle ||
+        beforeDocument && view.document && view.document!==beforeDocument || contentKey(content)!==beforeContent)
     },s.ms??8000,'Navigation did not settle')
   }
   function substitute(value) {
@@ -1634,7 +1636,7 @@ export async function executeMacro(controller, session, spec, options = {}) {
   }
   async function fillForm(s) {
     const clean=t=>norm(t).replace(/\*|\((?:optional|required)\)/gi,'').trim()
-    const fileDialog=owner.className==='#32770' || /^(save as|open)$/i.test(String(owner.title??'').trim())
+    const fileDialog=isDialog(owner.className) || /^(save as|open)$/i.test(String(owner.title??'').trim())
     const meanings=new Map(ui.controls.filter(c=>fresh(c) && !c.truncated && field(c,owner)).map(c=>[c,concept(c.name)]))
     const rows=Object.entries(s.fields).map(([target,input],order)=>{
       const toggle=typeof input==='boolean'
@@ -1819,7 +1821,7 @@ export async function executeMacro(controller, session, spec, options = {}) {
       if(/(?:^|\+)(?:enter|return|space)$/i.test(s.keys)) requireThat(!unverified,'Unverified prior fill')
       await run({op:'key',window,keys:s.keys,...(s.hold && {hold:s.hold}),...(ui.title?{title:ui.title}:{})})
       if(changesDocument(s.keys)) owner.title=undefined
-      closeRequested=norm(s.keys)==='alt+f4'
+      closeRequested=closeKeys.includes(norm(s.keys))
       return
     }
     if(s.visual && (commit(s.target) || commit(s.visual) || unverified)) throw Error('Commit requires an exact UIA label')
@@ -1843,7 +1845,7 @@ export async function executeMacro(controller, session, spec, options = {}) {
         const clicked=await clickBatch(owner,c,undefined,false,undefined,{button:s.button,hold:s.hold,count:s.count??(s.double?2:undefined)})
         const name=norm(clicked.name)
         const fileAction=/^(save|open)$/.test(name) && ['Button','SplitButton'].includes(clicked.type) &&
-          (owner.className==='#32770' || /save as|open/i.test(owner.title || ''))
+          (isDialog(owner.className) || /save as|open/i.test(owner.title || ''))
         closeRequested=(!s.button || s.button==='left') && !clicked.truncated &&
           (fileAction || closeLabel.test(name))
         return
@@ -1859,7 +1861,7 @@ export async function executeMacro(controller, session, spec, options = {}) {
         dirty=true
         await run({op:'key',window,control:c.control,keys:s.keys,...(s.hold && {hold:s.hold})})
         if(changesDocument(s.keys)) owner.title=undefined
-        closeRequested=norm(s.keys)==='alt+f4'
+        closeRequested=closeKeys.includes(norm(s.keys))
         break
     }
   }
@@ -2109,7 +2111,7 @@ function pairText(rows) {
 // Also exported for callers that learn the session totals after formatting.
 // Unmeasured counters are omitted, never reported as zero.
 export function formatTiming(timing) {
-  const parts=[['session','sessionMs','ms'],['slop','slopMs','ms'],['between','betweenMs','ms'],['req','requests',''],['act','actions',''],['img','images','']]
+  const parts=[['session','sessionMs','ms'],['dive','diveMs','ms'],['between','betweenMs','ms'],['req','requests',''],['act','actions',''],['img','images','']]
     .filter(([,k])=>Number.isFinite(timing?.[k]) && timing[k]>=0).map(([name,k,unit])=>name+'='+Math.round(timing[k])+unit)
   return parts.length?'@timing '+parts.join(' '):''
 }

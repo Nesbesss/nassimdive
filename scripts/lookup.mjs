@@ -99,7 +99,7 @@ export function assistance(options,{signal,capture,scroll,recognize=readVision,c
          url.search && url.search!==where.url.search || url.hash && url.hash!==where.url.hash))return false
       identity=current
       if(options.memory && st.app)memory=createRouteMemory({scope:JSON.stringify([identity,where.url?.href??st.title]),
-        goal,heading,read,dir:process.env.SLOP_MEMORY_DIR||undefined})
+        goal,heading,read,dir:process.env.NASSIMDIVE_MEMORY_DIR||undefined})
     }
     const blank=controls.filter(c=>['Hyperlink','Button'].includes(c.type) && c.name==='' && c.enabled &&
       c.bounds && (!where.page || inside(c,where.page)))

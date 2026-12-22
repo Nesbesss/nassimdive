@@ -37,5 +37,5 @@ export function route(routing, busy=false) {
   if (!choice) return {mode:'unavailable',model,reason:'No eligible Astra '+effort+' provider on the supplied shortlist.'}
   return {mode:'operator',target:{
     driverKind,providerInstanceId:choice.providerInstanceId,model,options:{reasoningEffort:effort}
-  },instruction:'Only the selected operator may start Slop. Do not route again. Stop and report a user interruption.'}
+  },instruction:'Only the selected operator may start Nassimdive. Do not route again. Stop and report a user interruption.'}
 }

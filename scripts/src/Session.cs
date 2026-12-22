@@ -11,7 +11,7 @@ using System.Web.Script.Serialization;
 using System.Windows.Forms;
 using Map = System.Collections.Generic.Dictionary<string,object>;
 
-namespace Slop
+namespace Nassimdive
 {
     // WinForms uses low-priority WM_TIMER messages. A steady stream of
     // posted work can prevent even a responsive thread from receiving
@@ -66,7 +66,7 @@ namespace Slop
         [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr context);
         [DllImport("user32.dll")] static extern int GetSystemMetrics(int index);
         static readonly Stopwatch Clock = Stopwatch.StartNew();
-        internal const string DesktopMutex=@"Local\Slop.Desktop.Control.v1";
+        internal const string DesktopMutex=@"Local\Nassimdive.Desktop.Control.v1";
         internal static readonly ScreenReader Accessibility = new ScreenReader();
         internal static long UiTime { get { return Clock.ElapsedMilliseconds; } }
         static readonly ManualResetEvent Cancel = new ManualResetEvent(false);
@@ -136,7 +136,7 @@ namespace Slop
             var o = overlay;
             if (o == null) return;
             if (o.DisplaySettling || (Interlocked.Read(ref batchStarted) >= 0 && o.DisplayEpoch != Volatile.Read(ref batchEpoch)))
-                throw new InvalidOperationException("The display reset during this request, so Slop sent no more input. Control is kept. Observe again before continuing.");
+                throw new InvalidOperationException("The display reset during this request, so Nassimdive sent no more input. Control is kept. Observe again before continuing.");
         }
 
         // Start a request only on a settled display. The overlay stops the session
@@ -249,7 +249,7 @@ namespace Slop
                 Interlocked.Exchange(ref heartbeat, Clock.ElapsedMilliseconds);
                 using (var watch = new System.Threading.Timer(Watch, null, 250, 250))
                 {
-                    new Thread(Read) { IsBackground = true, Name = "Slop input channel" }.Start();
+                    new Thread(Read) { IsBackground = true, Name = "Nassimdive input channel" }.Start();
                     try { Application.Run(); }
                     finally { Application.RemoveMessageFilter(messages); Live.Stop(); Perception.Stop(); }
                 }
@@ -297,7 +297,7 @@ namespace Slop
                 if(!SnapshotOptions(args,out pid,out title,out page,out includeText))
                 {
                     code=1;
-                    throw new ArgumentException("Usage: Slop.exe --snapshot [--pid <pid> | --title <text>] [--scope page|window] [--includeText]");
+                    throw new ArgumentException("Usage: Nassimdive.exe --snapshot [--pid <pid> | --title <text>] [--scope page|window] [--includeText]");
                 }
                 // Match the physical pixels of a live session.
                 if(!SetProcessDpiAwarenessContext(new IntPtr(-4)))
@@ -349,7 +349,7 @@ namespace Slop
                 bool acquired;
                 using (var mutex = new Mutex(true, DesktopMutex, out acquired))
                 {
-                    if (!acquired) throw new Exception("Another Slop session owns this desktop.");
+                    if (!acquired) throw new Exception("Another Nassimdive session owns this desktop.");
                     if (!Desktop.Available()) throw new Exception("Use an unlocked Windows desktop.");
                     Input.BeginHighResTimer();
                     Dirty.Start();

@@ -177,7 +177,7 @@ function replace(path,data){
  * A single step may also be passed inline. Use invalidate with its original
  * pre-action surface immediately on failed dispatch or escalation.
  */
-export function createWorkflowMemory({dir=join(process.env.LOCALAPPDATA??homedir(),'Slop','workflow-memory'),maxEntries=200}={}){
+export function createWorkflowMemory({dir=join(process.env.LOCALAPPDATA??homedir(),'Nassimdive','workflow-memory'),maxEntries=200}={}){
   if(!Number.isSafeInteger(maxEntries) || maxEntries<1 || maxEntries>10000)throw RangeError('Invalid maxEntries')
   const path=join(dir,'workflow-memory.json'),secret=join(dir,'workflow-memory.key')
   let key=randomBytes(32),records=new Map(),hits=0,misses=0,evictions=0
